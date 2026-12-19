@@ -738,7 +738,8 @@ async function pintarNube() {
         <label class="campo"><span>Contraseña</span><input type="password" id="nube-pass" autocomplete="current-password" required></label>
         <button type="submit" class="boton-principal" id="nube-entrar">Iniciar sesión</button>
         <p class="nube-error" id="nube-error" hidden></p>
-      </form>`;
+      </form>
+      <p class="pequeno nube-enlaces"><a href="index.html#cuenta">¿No tienes cuenta o has olvidado la contraseña?</a></p>`;
     ponerOjoContrasena($('#nube-pass'));
     $('#nube-form').addEventListener('submit', async e => {
       e.preventDefault();
@@ -764,8 +765,23 @@ async function pintarNube() {
       <a class="boton-secundario enlace-analisis" href="analisis.html">${icono('grafica')}Web de análisis</a>
       <button type="button" class="boton-secundario" id="nube-sync">${icono('nube')}Sincronizar ahora</button>
     </div>
-    <p class="pequeno nube-salir"><button type="button" class="enlace" id="nube-salir">Cerrar sesión</button> (tus datos se quedan en este dispositivo y en la nube)</p>`;
+    <p class="pequeno nube-salir"><button type="button" class="enlace" id="nube-salir">Cerrar sesión</button> (tus datos se quedan en este dispositivo y en la nube)</p>
+    <p class="pequeno nube-salir"><button type="button" class="enlace enlace-peligro" id="nube-borrar-cuenta">Borrar mi cuenta</button></p>`;
   $('#nube-sync').addEventListener('click', () => { estadoNube = { clase: 'trabajando', texto: 'Sincronizando…' }; pintarNube(); sincronizarYAvisar(); });
+  $('#nube-borrar-cuenta').addEventListener('click', async () => {
+    if (!confirm('¿Borrar tu cuenta y todos tus datos de la nube? No se puede deshacer.\n\nLo que hay en este dispositivo se queda aquí; si también quieres borrarlo, usa "Borrar todo el histórico" más abajo.')) return;
+    const texto = prompt('Para confirmar, escribe BORRAR');
+    if (texto === null) return;
+    if (texto.trim().toUpperCase() !== 'BORRAR') { alert('No has escrito BORRAR. No se ha borrado nada.'); return; }
+    try {
+      await borrarCuentaNube();
+      estadoNube = { clase: '', texto: '' };
+      pintarNube();
+      alert('Tu cuenta y tus datos de la nube se han borrado.');
+    } catch (e) {
+      alert('No se pudo borrar la cuenta: ' + e.message);
+    }
+  });
   $('#nube-salir').addEventListener('click', async () => {
     if (!confirm('¿Cerrar sesión en este dispositivo? Tus datos no se borran.')) return;
     await salirNube();

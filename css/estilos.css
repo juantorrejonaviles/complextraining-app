@@ -829,3 +829,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 /* Botón de borrar todo */
 .boton-peligro { color: var(--peligro-texto); border-color: var(--peligro-borde); }
 .boton-peligro:hover { background: var(--peligro-suave); }
+.enlace-peligro { color: var(--peligro-texto); }
+.nube-enlaces { margin: 12px 0 0; }
+.nube-enlaces a { color: var(--acento-osc); font-weight: 700; }

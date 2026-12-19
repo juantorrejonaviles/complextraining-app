@@ -46,10 +46,31 @@ async function entrarNube(email, contrasena) {
 
 /* Crea una cuenta nueva. Devuelve true si falta confirmar el email. */
 async function crearCuentaNube(email, contrasena) {
-  const destino = new URL('app.html', location.href).href;
+  const destino = new URL('index.html', location.href).href;
   const { data, error } = await clienteNube().auth.signUp({ email, password: contrasena, options: { emailRedirectTo: destino } });
   if (error) throw new Error(traducirError(error));
   return !data.session;
+}
+
+/* Manda un correo con un enlace para poner una contraseña nueva. */
+async function pedirNuevaContrasena(email) {
+  const destino = new URL('index.html', location.href).href;
+  const { error } = await clienteNube().auth.resetPasswordForEmail(email, { redirectTo: destino });
+  if (error) throw new Error(traducirError(error));
+}
+
+async function cambiarContrasena(nueva) {
+  const { error } = await clienteNube().auth.updateUser({ password: nueva });
+  if (error) throw new Error(traducirError(error));
+}
+
+/* Borra la cuenta y todos sus datos de la nube (función borrar_mi_cuenta en Supabase). */
+async function borrarCuentaNube() {
+  const c = clienteNube();
+  const { error } = await c.rpc('borrar_mi_cuenta');
+  if (error) throw new Error(traducirError(error));
+  await c.auth.signOut({ scope: 'local' });
+  localStorage.removeItem(NUBE_CLAVES.ultimaSync);
 }
 
 async function salirNube() {
@@ -68,6 +89,8 @@ function traducirError(error) {
   if (m.includes('already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese email. Prueba a entrar.';
   if (m.includes('password should') || m.includes('weak password')) return 'La contraseña es demasiado débil: usa al menos 8 caracteres.';
   if (m.includes('invalid') && m.includes('email')) return 'Ese email no parece válido.';
+  if (m.includes('same password') || m.includes('different from the old')) return 'La contraseña nueva tiene que ser distinta de la anterior.';
+  if (m.includes('expired') || m.includes('invalid') && m.includes('link')) return 'El enlace ha caducado. Pide uno nuevo.';
   if (m.includes('not authorized')) return 'No se ha podido enviar el correo de confirmación a ese email.';
   return error?.message || 'Error desconocido.';
 }

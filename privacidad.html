@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>ComplexTraining · Privacidad</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilos.css?v=31">
+  <link rel="stylesheet" href="css/inicio.css?v=31">
+</head>
+<body class="pagina-inicio">
+  <header class="cabecera">
+    <div class="marca">
+      <img src="icons/icon.svg" alt="" width="34" height="34">
+      <h1>Complex<span>Training</span></h1>
+      <a class="boton-texto enlace-volver" href="index.html">Volver</a>
+    </div>
+  </header>
+
+  <main class="ancho-inicio texto-legal">
+    <section class="tarjeta">
+      <h2>Política de privacidad</h2>
+      <p class="pequeno">Última actualización: 19 de diciembre de 2026.</p>
+
+      <h3>Quién es el responsable</h3>
+      <p>ComplexTraining es un proyecto personal y sin ánimo de lucro. Para cualquier cuestión sobre tus datos puedes escribir a <b class="contacto-privacidad">[correo de contacto]</b>.</p>
+
+      <h3>Qué datos guardamos</h3>
+      <ul>
+        <li><b>Tu cuenta:</b> tu email y tu contraseña. La contraseña se guarda cifrada: nadie, ni siquiera el responsable, puede leerla.</li>
+        <li><b>Lo que apuntas en la app:</b> cómo de preparado te sientes cada día, cómo va tu rendimiento, tus sensaciones, tus notas, el entreno que hiciste, su duración y su dureza, la fase de la temporada y la fecha de tu próxima competición.</li>
+      </ul>
+      <p>Algunos de estos datos describen tu estado físico, así que los tratamos con especial cuidado. Solo se guardan si tú los apuntas, y los das con tu consentimiento al crear la cuenta.</p>
+
+      <h3>Para qué los usamos</h3>
+      <p>Solo para que la app funcione: calcular tus recomendaciones y gráficas y tener tus datos en todos tus dispositivos. No se usan para publicidad, no se venden ni se ceden a nadie, y no hay analítica ni cookies de seguimiento.</p>
+
+      <h3>Quién puede verlos</h3>
+      <p>Solo tú. La base de datos tiene reglas que impiden que una cuenta lea los datos de otra.</p>
+
+      <h3>Dónde se guardan</h3>
+      <ul>
+        <li><b>En tu dispositivo,</b> en el almacenamiento del navegador, para que la app funcione sin conexión.</li>
+        <li><b>En la nube,</b> si tienes cuenta, en la base de datos de Supabase <span class="region-privacidad"></span>.</li>
+        <li><b>Los correos</b> (confirmar la cuenta o cambiar la contraseña) se envían con Brevo, que solo recibe tu email para mandártelos.</li>
+        <li><b>La web</b> está alojada en GitHub Pages, que como cualquier servidor web puede registrar tu dirección IP por motivos de seguridad.</li>
+      </ul>
+
+      <h3>Cuánto tiempo</h3>
+      <p>Mientras tengas cuenta. Si la borras, se borran también todos tus datos de la nube.</p>
+
+      <h3>Tus derechos</h3>
+      <ul>
+        <li><b>Ver y llevarte tus datos:</b> en la app, Histórico → Copia de seguridad → Hacer copia.</li>
+        <li><b>Corregirlos:</b> edita cualquier día desde la app.</li>
+        <li><b>Borrarlos:</b> en la app, Histórico → Cuenta en la nube → Borrar mi cuenta.</li>
+        <li><b>Cualquier otra petición:</b> escribe al correo de contacto de arriba.</li>
+      </ul>
+      <p>Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+
+      <h3>Importante</h3>
+      <p>ComplexTraining solo recomienda y no es consejo médico. Tus sensaciones mandan.</p>
+    </section>
+  </main>
+  <script src="js/config.js?v=31"></script>
+  <script>
+    // correo de contacto y región, desde la configuración
+    const c = typeof NUBE_CONFIG !== 'undefined' ? NUBE_CONFIG : {};
+    if (c.contacto) document.querySelectorAll('.contacto-privacidad').forEach(el => { el.textContent = c.contacto; });
+    if (c.region) document.querySelectorAll('.region-privacidad').forEach(el => { el.textContent = '(' + c.region + ')'; });
+  </script>
+</body>
+</html>

@@ -35,3 +35,8 @@ main.ancho-inicio { max-width: 980px; }
 .lista-ventajas li > span { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--acento-suave); color: var(--acento-osc); }
 .lista-ventajas b { display: block; margin-bottom: 2px; }
 .lista-ventajas p { margin: 0; font-size: 0.9rem; color: var(--texto-2); line-height: 1.5; }
+.texto-legal h3 { font-size: 0.98rem; font-weight: 800; margin: 22px 0 6px; }
+.texto-legal p, .texto-legal li { color: var(--texto-2); line-height: 1.6; font-size: 0.95rem; }
+.texto-legal ul { padding-left: 20px; }
+.enlace-volver { margin-left: auto; color: var(--acento-osc); font-weight: 700; text-decoration: none; padding: 8px 12px; border-radius: 999px; }
+.pie a { color: var(--suave); }

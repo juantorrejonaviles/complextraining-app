@@ -23,7 +23,13 @@ function aplicarTema() {
 
 /* ---------- Cuenta ---------- */
 
-let modoCuenta = 'entrar'; // 'entrar' | 'crear'
+let modoCuenta = 'entrar'; // 'entrar' | 'crear' | 'olvido' | 'nueva'
+// lo que trae el enlace de un correo (confirmar cuenta o cambiar contraseña), antes de que se limpie la dirección
+const enlaceCorreo = new URLSearchParams(location.hash.slice(1));
+let mensajeInicial = '';
+if (enlaceCorreo.get('type') === 'signup') mensajeInicial = 'Tu email está confirmado. ¡Bienvenido!';
+if (enlaceCorreo.get('type') === 'recovery') modoCuenta = 'nueva';
+if (enlaceCorreo.get('error_description')) mensajeInicial = 'El enlace del correo no es válido o ha caducado. Pide uno nuevo.';
 const registroAbierto = () => typeof NUBE_CONFIG !== 'undefined' && NUBE_CONFIG.registroAbierto === true;
 
 async function pintarCuenta(mensaje = '') {
@@ -34,6 +40,34 @@ async function pintarCuenta(mensaje = '') {
   }
   let usuario = null;
   try { usuario = await usuarioNube(); } catch { /* sin conexión */ }
+
+  if (usuario && modoCuenta === 'nueva') {
+    caja.innerHTML = `
+      <p class="pequeno">Escribe tu contraseña nueva para ${escapar(usuario.email)}.</p>
+      <form id="form-nueva" class="nube-form">
+        <label class="campo"><span>Contraseña nueva <em>mínimo 8 caracteres</em></span><input type="password" id="nueva-pass" autocomplete="new-password" minlength="8" required></label>
+        <label class="campo"><span>Repite la contraseña</span><input type="password" id="nueva-pass2" autocomplete="new-password" minlength="8" required></label>
+        <button type="submit" class="boton-principal" id="nueva-enviar">Guardar contraseña</button>
+        <p class="nube-error" id="nueva-error" hidden></p>
+      </form>`;
+    caja.querySelectorAll('input[type="password"]').forEach(ponerOjoContrasena);
+    $('#form-nueva').addEventListener('submit', async e => {
+      e.preventDefault();
+      const error = $('#nueva-error');
+      error.hidden = true;
+      if ($('#nueva-pass').value !== $('#nueva-pass2').value) { error.textContent = 'Las dos contraseñas no coinciden.'; error.hidden = false; return; }
+      $('#nueva-enviar').disabled = true;
+      try {
+        await cambiarContrasena($('#nueva-pass').value);
+        modoCuenta = 'entrar';
+        pintarCuenta('Contraseña cambiada. Ya puedes usarla en todos tus dispositivos.');
+      } catch (err) {
+        error.textContent = err.message; error.hidden = false;
+        $('#nueva-enviar').disabled = false;
+      }
+    });
+    return;
+  }
 
   if (usuario) {
     caja.innerHTML = `
@@ -48,6 +82,32 @@ async function pintarCuenta(mensaje = '') {
     $('#cuenta-salir').addEventListener('click', async () => {
       await salirNube();
       pintarCuenta();
+    });
+    return;
+  }
+
+  if (modoCuenta === 'olvido') {
+    caja.innerHTML = `
+      <p class="pequeno">Escribe el email de tu cuenta y te mandaremos un enlace para poner una contraseña nueva.</p>
+      ${mensaje ? `<p class="aviso-ok">${escapar(mensaje)}</p>` : ''}
+      <form id="form-olvido" class="nube-form">
+        <label class="campo"><span>Email</span><input type="email" id="olvido-email" autocomplete="username" required></label>
+        <button type="submit" class="boton-principal" id="olvido-enviar">Enviar enlace</button>
+        <p class="nube-error" id="olvido-error" hidden></p>
+      </form>
+      <p class="pequeno nota-cuenta"><button type="button" class="enlace" id="olvido-volver">Volver a entrar</button></p>`;
+    $('#olvido-volver').addEventListener('click', () => { modoCuenta = 'entrar'; pintarCuenta(); });
+    $('#form-olvido').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('#olvido-enviar').disabled = true;
+      try {
+        await pedirNuevaContrasena($('#olvido-email').value.trim());
+        modoCuenta = 'entrar';
+        pintarCuenta('Si ese email tiene cuenta, te llegará un correo en unos minutos (mira también en spam).');
+      } catch (err) {
+        const p = $('#olvido-error'); p.textContent = err.message; p.hidden = false;
+        $('#olvido-enviar').disabled = false;
+      }
     });
     return;
   }
@@ -68,11 +128,13 @@ async function pintarCuenta(mensaje = '') {
       <label class="campo"><span>Contraseña${crear ? ' <em>mínimo 8 caracteres</em>' : ''}</span><input type="password" id="cuenta-pass" autocomplete="${crear ? 'new-password' : 'current-password'}" minlength="${crear ? 8 : 1}" required></label>
       ${crear ? `
         <label class="campo"><span>Repite la contraseña</span><input type="password" id="cuenta-pass2" autocomplete="new-password" minlength="8" required></label>
-        <label class="casilla"><input type="checkbox" id="cuenta-acepto" required> <span>Entiendo que la app solo recomienda, no es consejo médico, y que mis datos se guardan en mi cuenta privada.</span></label>` : ''}
+        <label class="casilla"><input type="checkbox" id="cuenta-acepto" required> <span>He leído la <a href="privacidad.html" target="_blank">política de privacidad</a> y entiendo que la app solo recomienda: no es consejo médico.</span></label>` : ''}
       <button type="submit" class="boton-principal" id="cuenta-enviar">${crear ? 'Crear cuenta' : 'Entrar'}</button>
       <p class="nube-error" id="cuenta-error" hidden></p>
     </form>
+    ${crear ? '' : '<p class="pequeno nota-cuenta"><button type="button" class="enlace" id="cuenta-olvido">¿Has olvidado tu contraseña?</button></p>'}
     ${registroAbierto() ? '' : '<p class="pequeno nota-cuenta">Por ahora las cuentas nuevas se dan por invitación.</p>'}`;
+  $('#cuenta-olvido')?.addEventListener('click', () => { modoCuenta = 'olvido'; pintarCuenta(); });
 
   caja.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
     modoCuenta = b.dataset.modo;
@@ -185,5 +247,11 @@ $('#boton-instalar').addEventListener('click', async () => {
   pintarPasos();
 });
 pintarPasos();
-pintarCuenta();
+if (nubeConfigurada()) {
+  clienteNube().auth.onAuthStateChange(evento => {
+    if (evento === 'PASSWORD_RECOVERY') { modoCuenta = 'nueva'; setTimeout(() => pintarCuenta(), 0); }
+  });
+}
+pintarCuenta(mensajeInicial);
+if (location.hash.includes('cuenta')) document.querySelector('#cuenta').scrollIntoView();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

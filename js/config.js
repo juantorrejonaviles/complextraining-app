@@ -12,5 +12,8 @@ const NUBE_CONFIG = {
   url: 'https://nlrlcdljeosfkvuigcbq.supabase.co',
   clave: 'sb_publishable_6GO-VvWbpV5SoLxdZIF9IA_VAb0UXuZ',
   // true: la portada deja crear cuentas nuevas (hay que activarlo también en Supabase)
-  registroAbierto: false
+  registroAbierto: true,
+  // datos que se muestran en la política de privacidad
+  contacto: 'complextraining.app@gmail.com',
+  region: 'servidores en la Unión Europea, Irlanda'
 };
