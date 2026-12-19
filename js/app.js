@@ -207,6 +207,14 @@ function leerMinutos() {
   return Number.isFinite(n) && n > 0 && n <= 900 ? n : null;
 }
 
+/* Contador de la nota: aparece al acercarse al máximo (1000, lo que admite la nube). */
+function contarNota() {
+  const n = $('#nota').value.length;
+  const c = $('#nota-contador');
+  c.hidden = n < 800;
+  c.textContent = `${n} / 1000`;
+}
+
 function diaElegido() {
   const v = $('#fecha').value;
   return fechaValida(v) ? v : hoyISO();
@@ -221,6 +229,9 @@ function cargarDia(fecha) {
   seleccion.rpe = existente?.rpe ?? null;
   $('#minutos').value = existente?.minutos ?? '';
   $('#nota').value = existente?.nota ?? '';
+  // lo de después de entrenar se abre solo si ese día ya tiene algo apuntado
+  $('#despues-entreno').open = !!(existente && (existente.sensaciones || existente.hecho || existente.minutos || existente.rpe));
+  contarNota();
   $('#aviso-guardado').hidden = true;
   $('#guardar').textContent = existente ? 'Actualizar el día' : 'Guardar el día';
   marcarSeleccion();
@@ -243,6 +254,7 @@ function plegar(si, registro) {
   if (registro.nota) resumen.querySelector('.hist-nota').textContent = registro.nota;
   resumen.querySelector('.boton-cambiar').addEventListener('click', () => {
     plegar(false);
+    if (falta) $('#despues-entreno').open = true;
     $('#tarjeta-dia').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
@@ -1070,6 +1082,7 @@ function iniciar() {
   pintarOpciones($('#opciones-sensaciones'), SENSACIONES, 'sensaciones', { opcional: true });
   pintarOpciones($('#opciones-hecho'), HECHOS, 'hecho', { opcional: true });
   $('#minutos').addEventListener('input', marcarSeleccion);
+  $('#nota').addEventListener('input', contarNota);
 
   const inputFecha = $('#fecha');
   inputFecha.value = hoyISO();
@@ -1090,7 +1103,7 @@ function iniciar() {
       predisposicion: seleccion.predisposicion,
       mejora: seleccion.mejora,
       sensaciones: seleccion.sensaciones,
-      nota: $('#nota').value.trim(),
+      nota: $('#nota').value.trim().slice(0, 1000),
       hecho: seleccion.hecho,
       minutos: leerMinutos(),
       rpe: seleccion.rpe,

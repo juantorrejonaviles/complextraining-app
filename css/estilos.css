@@ -523,6 +523,9 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
   transition: color 0.2s, background 0.2s;
 }
 .ayuda .ico { width: 19px; height: 19px; stroke-width: 2; }
+/* zona de toque más grande que el icono (unos 44 px), para acertar con el dedo */
+.ayuda { position: relative; }
+.ayuda::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
 .ayuda:hover, .ayuda:focus-visible { color: var(--acento-osc); background: var(--acento-suave); box-shadow: none; }
 .titulo-tarjeta .ayuda { margin-left: auto; }
 .metricas span .ayuda { width: 16px; height: 16px; margin: 0 0 0 1px; vertical-align: -3px; }
@@ -655,7 +658,19 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 /* ---------- Resumen del día plegado ---------- */
 
 .resumen-dia { margin-top: 10px; }
-.resumen-dia .hist-nota { margin: 10px 0 0; }
+.resumen-dia .hist-nota { margin: 10px 0 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Después de entrenar: plegado para que la pantalla de la mañana sea corta */
+.despues-entreno { margin: 22px 0 4px; border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 0 14px; background: var(--tarjeta); }
+.despues-entreno > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 14px 26px 14px 0; cursor: pointer; list-style: none; position: relative; font-weight: 800; }
+.despues-entreno > summary::-webkit-details-marker { display: none; }
+.despues-entreno > summary::after { content: ''; position: absolute; right: 4px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border: solid var(--tenue); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.2s; }
+.despues-entreno[open] > summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.despues-entreno > summary small { font-weight: 400; color: var(--tenue); font-size: 0.8rem; }
+.despues-entreno[open] { padding-bottom: 14px; }
+.despues-entreno > h2:first-of-type { margin-top: 4px; }
+.contador { display: block; text-align: right; color: var(--tenue); font-size: 0.75rem; margin-top: 4px; }
+.contador[hidden] { display: none; }
 .resumen-pista { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--acento-suave); color: var(--texto-2); }
 .resumen-pista .ico { color: var(--acento); margin-top: 1px; }
 .boton-cambiar { width: 100%; margin-top: 14px; }

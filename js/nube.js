@@ -92,7 +92,8 @@ function traducirError(error) {
   if (m.includes('same password') || m.includes('different from the old')) return 'La contraseña nueva tiene que ser distinta de la anterior.';
   if (m.includes('expired') || m.includes('invalid') && m.includes('link')) return 'El enlace ha caducado. Pide uno nuevo.';
   if (m.includes('not authorized')) return 'No se ha podido enviar el correo de confirmación a ese email.';
-  return error?.message || 'Error desconocido.';
+  console.warn('Error de la nube:', error);
+  return 'Algo ha fallado al conectar con la nube. Tus datos siguen guardados en este dispositivo; prueba otra vez en un rato.';
 }
 
 /* Baja TODOS los registros de la cuenta (de 1000 en 1000, el máximo por petición). */
@@ -172,6 +173,12 @@ function filaParaSubir(r, userId) {
   }
   const fila = { user_id: userId, borrado: false };
   CAMPOS_REGISTRO.forEach(k => { fila[k] = r[k] ?? null; });
+  // los mismos límites que la base de datos: un dato fuera de rango no puede atascar la subida de todos los días
+  if (typeof fila.nota === 'string') fila.nota = fila.nota.slice(0, 1000);
+  const entero = (v, min, max) => Number.isInteger(v) && v >= min && v <= max ? v : null;
+  fila.sensaciones = entero(fila.sensaciones, 1, 5);
+  fila.minutos = entero(fila.minutos, 1, 900);
+  fila.rpe = entero(fila.rpe, 1, 10);
   fila.actualizado = r.actualizado || HORA_ANTIGUA;
   return fila;
 }

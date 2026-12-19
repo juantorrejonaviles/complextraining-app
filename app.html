@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/estilos.css?v=31">
+  <link rel="stylesheet" href="css/estilos.css?v=32">
 </head>
 <body>
   <header class="cabecera">
@@ -51,11 +51,13 @@
         <p class="pequeno">Compara un entreno que repitas a menudo o un test (por ejemplo 20–30 min): mismos vatios con menos esfuerzo, o más vatios, es mejorar.</p>
         <div class="opciones" id="opciones-mejora"></div>
 
-        <h2>Sensaciones del entreno <button type="button" class="ayuda" data-ayuda="sensaciones"></button> <span class="opcional">opcional · después de entrenar</span></h2>
+        <details id="despues-entreno" class="despues-entreno">
+        <summary><span>Después de entrenar</span> <small>opcional · sensaciones, entreno, duración y dureza</small></summary>
+        <h2>Sensaciones del entreno <button type="button" class="ayuda" data-ayuda="sensaciones"></button></h2>
         <p class="pequeno">Cómo te has sentido, no lo duro que ha sido. Pulso que sube rápido y piernas chispeantes al arrancar es buena señal; costar arrancar los primeros 10–20 min o mover los mismos vatios con más esfuerzo es señal de fatiga.</p>
         <div class="opciones opciones-5" id="opciones-sensaciones"></div>
 
-        <h2>Entreno que has hecho <button type="button" class="ayuda" data-ayuda="hecho"></button> <span class="opcional">opcional · después de entrenar</span></h2>
+        <h2>Entreno que has hecho <button type="button" class="ayuda" data-ayuda="hecho"></button></h2>
         <p class="pequeno">Qué hiciste de verdad, cuánto duró y lo duro que fue (1 muy suave, 10 máximo). Toca otra vez para quitarlo.</p>
         <div class="opciones opciones-hecho" id="opciones-hecho"></div>
         <div class="fila-hecho">
@@ -68,10 +70,12 @@
             <div class="opciones-rpe" id="opciones-rpe"></div>
           </div>
         </div>
+        </details>
 
         <label class="campo">
           <span>Nota <em>opcional</em> <button type="button" class="ayuda" data-ayuda="nota"></button></span>
-          <textarea id="nota" rows="2" placeholder="Sueño, trabajo, estrés, piernas… lo que explique cómo estás hoy"></textarea>
+          <textarea id="nota" rows="2" maxlength="1000" placeholder="Sueño, trabajo, estrés, piernas… lo que explique cómo estás hoy"></textarea>
+          <small id="nota-contador" class="contador" aria-live="polite" hidden></small>
         </label>
 
         <button id="guardar" class="boton-principal" disabled>Guardar el día</button>
@@ -225,14 +229,14 @@
     <button type="button" class="boton-secundario boton-entendido" data-cerrar>Entendido</button>
   </dialog>
 
-  <script src="js/iconos.js?v=31"></script>
-  <script src="js/metricas.js?v=31"></script>
-  <script src="js/graficas.js?v=31"></script>
-  <script src="js/recomendacion.js?v=31"></script>
-  <script src="js/ayuda.js?v=31"></script>
-  <script src="js/vendor/supabase.js?v=31"></script>
-  <script src="js/config.js?v=31"></script>
-  <script src="js/nube.js?v=31"></script>
-  <script src="js/app.js?v=31"></script>
+  <script src="js/iconos.js?v=32"></script>
+  <script src="js/metricas.js?v=32"></script>
+  <script src="js/graficas.js?v=32"></script>
+  <script src="js/recomendacion.js?v=32"></script>
+  <script src="js/ayuda.js?v=32"></script>
+  <script src="js/vendor/supabase.js?v=32"></script>
+  <script src="js/config.js?v=32"></script>
+  <script src="js/nube.js?v=32"></script>
+  <script src="js/app.js?v=32"></script>
 </body>
 </html>
