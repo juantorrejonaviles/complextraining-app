@@ -936,7 +936,7 @@ function crearRecordatorio() {
     action: 'TEMPLATE',
     text: 'ComplexTraining · ¿Cómo de preparado estás hoy?',
     dates: `${dia}T${hhmm(h * 60 + m)}/${dia}T${hhmm(Math.min(fin, 23 * 60 + 59))}`,
-    details: 'Abre la app y apunta tu readiness antes de entrenar: ' + new URL('./', location.href).href,
+    details: 'Abre la app y apunta tu readiness antes de entrenar: ' + new URL('app.html', location.href).href,
     recur: 'RRULE:FREQ=DAILY',
     ctz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid'
   });

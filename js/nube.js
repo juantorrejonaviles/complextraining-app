@@ -44,6 +44,14 @@ async function entrarNube(email, contrasena) {
   return data.user;
 }
 
+/* Crea una cuenta nueva. Devuelve true si falta confirmar el email. */
+async function crearCuentaNube(email, contrasena) {
+  const destino = new URL('app.html', location.href).href;
+  const { data, error } = await clienteNube().auth.signUp({ email, password: contrasena, options: { emailRedirectTo: destino } });
+  if (error) throw new Error(traducirError(error));
+  return !data.session;
+}
+
 async function salirNube() {
   const c = clienteNube();
   if (c) await c.auth.signOut();
@@ -55,7 +63,12 @@ function traducirError(error) {
   if (m.includes('invalid login')) return 'Email o contraseña incorrectos.';
   if (m.includes('email not confirmed')) return 'Falta confirmar el email (revisa tu correo).';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Sin conexión con la nube. Prueba más tarde.';
-  if (m.includes('rate limit')) return 'Demasiados intentos. Espera un minuto.';
+  if (m.includes('rate limit')) return 'Demasiados intentos. Espera un rato y vuelve a probar.';
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Ahora mismo no se pueden crear cuentas nuevas.';
+  if (m.includes('already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese email. Prueba a entrar.';
+  if (m.includes('password should') || m.includes('weak password')) return 'La contraseña es demasiado débil: usa al menos 8 caracteres.';
+  if (m.includes('invalid') && m.includes('email')) return 'Ese email no parece válido.';
+  if (m.includes('not authorized')) return 'No se ha podido enviar el correo de confirmación a ese email.';
   return error?.message || 'Error desconocido.';
 }
 

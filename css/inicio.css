@@ -1,0 +1,37 @@
+/* Portada (index.html) */
+main.ancho-inicio { max-width: 980px; }
+.pagina-inicio .cabecera { padding-bottom: 4px; }
+.portada { text-align: center; padding: 26px 8px 22px; }
+.portada h2 { font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 12px; }
+.portada > p { max-width: 620px; margin: 0 auto; color: var(--texto-2); font-size: 1.02rem; line-height: 1.55; }
+.botones-portada { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 22px auto 0; max-width: 520px; }
+.botones-portada .boton-principal { margin-top: 0; flex: 1 1 200px; width: auto; }
+.botones-portada .boton-secundario { flex: 1 1 200px; }
+.nota-portada { margin-top: 14px !important; color: var(--tenue) !important; }
+.boton-enlace { text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; }
+
+.rejilla-inicio { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .rejilla-inicio { grid-template-columns: 1fr 1fr; align-items: start; } }
+.rejilla-inicio .tarjeta { margin-bottom: 0; }
+.rejilla-inicio + .tarjeta { margin-top: 16px; }
+
+.selector-cuenta { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 12px; background: var(--pista); margin: 4px 0 12px; }
+.selector-cuenta button { padding: 9px; border: 0; border-radius: 9px; background: transparent; color: var(--suave); font: inherit; font-weight: 700; cursor: pointer; }
+.selector-cuenta button[aria-selected="true"] { background: var(--tarjeta); color: var(--texto); box-shadow: var(--sombra); }
+.casilla { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 0.86rem; color: var(--texto-2); line-height: 1.45; }
+.casilla input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--acento); }
+.aviso-ok { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--acento-suave); border: 1px solid var(--acento-borde); color: var(--texto); font-size: 0.9rem; }
+.nota-cuenta { margin-top: 14px; color: var(--tenue); }
+
+.lista-pasos { margin: 12px 0; padding-left: 22px; line-height: 1.6; color: var(--texto-2); }
+.lista-pasos li { margin-bottom: 4px; }
+.otros-pasos { margin: 6px 0; border-top: 1px solid var(--borde); padding-top: 8px; }
+.otros-pasos summary { cursor: pointer; font-weight: 700; color: var(--acento-osc); font-size: 0.9rem; }
+.direccion { word-break: break-all; color: var(--texto); }
+
+.lista-ventajas { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; gap: 14px; }
+@media (min-width: 820px) { .lista-ventajas { grid-template-columns: 1fr 1fr; } }
+.lista-ventajas li { display: flex; gap: 12px; align-items: flex-start; }
+.lista-ventajas li > span { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--acento-suave); color: var(--acento-osc); }
+.lista-ventajas b { display: block; margin-bottom: 2px; }
+.lista-ventajas p { margin: 0; font-size: 0.9rem; color: var(--texto-2); line-height: 1.5; }

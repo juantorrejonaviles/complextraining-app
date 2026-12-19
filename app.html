@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fb">
+  <meta name="description" content="Registro diario y recomendación de entreno de ciclismo">
+  <title>ComplexTraining</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/estilos.css?v=30">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="marca">
+      <img src="icons/icon.svg" alt="" width="34" height="34">
+      <h1>Complex<span>Training</span></h1>
+      <button type="button" id="cambiar-tema" class="boton-icono boton-tema" aria-label="Tema: automático"></button>
+      <button type="button" id="abrir-bienvenida" class="boton-icono boton-info" aria-label="Qué es esta app" data-icono="info"></button>
+    </div>
+    <nav class="pestanas" role="tablist" data-activa="hoy">
+      <button class="pestana activa" data-vista="hoy" role="tab" aria-selected="true"><span data-icono="hoy"></span>Hoy</button>
+      <button class="pestana" data-vista="entrenos" role="tab" aria-selected="false"><span data-icono="fondo"></span>Entrenos</button>
+      <button class="pestana" data-vista="historico" role="tab" aria-selected="false"><span data-icono="historico"></span>Histórico</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===== Vista HOY ===== -->
+    <section id="vista-hoy" class="vista">
+      <div id="estado-hoy" class="estado-hoy"></div>
+
+      <div id="aviso-copia" class="banda" hidden></div>
+
+      <div class="tarjeta" id="tarjeta-dia">
+        <label class="fila-fecha">
+          <span class="etiqueta-fecha" data-icono="hoy"></span>
+          <input type="date" id="fecha" aria-label="Día">
+        </label>
+
+        <div id="resumen-dia" class="resumen-dia" hidden></div>
+
+        <div id="formulario-dia">
+
+        <h2>¿Cómo de preparado te sientes para entrenar hoy? <button type="button" class="ayuda" data-ayuda="readiness"></button></h2>
+        <p class="pequeno">Apúntalo cada día a la misma hora, antes de entrenar.</p>
+        <div class="opciones opciones-readiness" id="opciones-predisposicion"></div>
+
+        <h2>¿Cómo va tu rendimiento? <button type="button" class="ayuda" data-ayuda="rendimiento"></button></h2>
+        <p class="pequeno">Compara un entreno que repitas a menudo o un test (por ejemplo 20–30 min): mismos vatios con menos esfuerzo, o más vatios, es mejorar.</p>
+        <div class="opciones" id="opciones-mejora"></div>
+
+        <h2>Sensaciones del entreno <button type="button" class="ayuda" data-ayuda="sensaciones"></button> <span class="opcional">opcional · después de entrenar</span></h2>
+        <p class="pequeno">Cómo te has sentido, no lo duro que ha sido. Pulso que sube rápido y piernas chispeantes al arrancar es buena señal; costar arrancar los primeros 10–20 min o mover los mismos vatios con más esfuerzo es señal de fatiga.</p>
+        <div class="opciones opciones-5" id="opciones-sensaciones"></div>
+
+        <h2>Entreno que has hecho <button type="button" class="ayuda" data-ayuda="hecho"></button> <span class="opcional">opcional · después de entrenar</span></h2>
+        <p class="pequeno">Qué hiciste de verdad, cuánto duró y lo duro que fue (1 muy suave, 10 máximo). Toca otra vez para quitarlo.</p>
+        <div class="opciones opciones-hecho" id="opciones-hecho"></div>
+        <div class="fila-hecho">
+          <label class="campo campo-minutos">
+            <span>Duración</span>
+            <span class="con-unidad"><input type="number" id="minutos" min="0" max="900" step="5" inputmode="numeric" placeholder="0"><em>min</em></span>
+          </label>
+          <div class="campo campo-rpe">
+            <span>Dureza <em id="carga-texto"></em></span>
+            <div class="opciones-rpe" id="opciones-rpe"></div>
+          </div>
+        </div>
+
+        <label class="campo">
+          <span>Nota <em>opcional</em> <button type="button" class="ayuda" data-ayuda="nota"></button></span>
+          <textarea id="nota" rows="2" placeholder="Sueño, trabajo, estrés, piernas… lo que explique cómo estás hoy"></textarea>
+        </label>
+
+        <button id="guardar" class="boton-principal" disabled>Guardar el día</button>
+        <p id="aviso-guardado" class="aviso" role="status" hidden></p>
+        </div>
+      </div>
+
+      <div id="recomendacion" class="tarjeta recomendacion" hidden></div>
+
+      <div id="metricas-hoy" class="tarjeta" hidden></div>
+
+      <div id="fase" class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="capas"></span><h2>Fase de la temporada</h2><button type="button" class="ayuda" data-ayuda="fase"></button></div>
+        <p class="pequeno">Orienta el entreno principal. Los demás estímulos siguen apareciendo algunos días para no perder adaptaciones. Toca otra vez para quitarla.</p>
+        <div class="opciones opciones-fase" id="opciones-fase"></div>
+        <p id="fase-texto" class="pequeno nota-suave"></p>
+      </div>
+
+      <div id="competicion" class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="bandera"></span><h2>Próxima competición</h2><button type="button" class="ayuda" data-ayuda="competicion"></button></div>
+        <label class="campo campo-linea">
+          <span>Fecha <em>opcional</em></span>
+          <input type="date" id="fecha-competicion">
+        </label>
+        <div id="consejo-competicion"></div>
+      </div>
+
+      <div id="recordatorio" class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="campana"></span><h2>Recordatorio diario</h2><button type="button" class="ayuda" data-ayuda="recordatorio"></button></div>
+        <p class="pequeno">Lo ideal es apuntar el readiness cada día a la misma hora. Pulsa el botón: se abre Google Calendar con un aviso diario ya preparado, solo tienes que darle a Guardar.</p>
+        <div class="fila-acciones">
+          <label class="campo campo-hora">
+            <span>Hora</span>
+            <input type="time" id="hora-recordatorio" value="08:00">
+          </label>
+          <button id="crear-recordatorio" class="boton-secundario"><span data-icono="campana"></span>Añadir a Google Calendar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Vista ENTRENOS ===== -->
+    <section id="vista-entrenos" class="vista" hidden>
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="fondo"></span><h2>Tipos de entreno</h2><button type="button" class="ayuda" data-ayuda="recomendacion"></button></div>
+        <p class="pequeno">De menos a más intensidad. Cada día la app elige uno según tu cuadrante, y nunca uno más duro de lo que permite cómo te has levantado.</p>
+        <div id="lista-entrenos" class="lista-entrenos"></div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="pulso"></span><h2>Qué entreno toca en cada cuadrante</h2><button type="button" class="ayuda" data-ayuda="cuadrante"></button></div>
+        <p class="pequeno">Columnas: tu readiness de la semana frente a lo normal en ti. Filas: tu rendimiento. Debajo de cada casilla, los iconos pequeños son otras opciones válidas en ese estado.</p>
+        <div id="tabla-cuadrantes"></div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="capas"></span><h2>Fases de la temporada</h2><button type="button" class="ayuda" data-ayuda="fase"></button></div>
+        <p class="pequeno">La fase elige el entreno principal dentro de lo que permite tu recuperación. Las barras son el reparto orientativo de las sesiones de calidad en dos semanas.</p>
+        <div id="lista-fases" class="lista-fases"></div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="escudo"></span><h2>Límite según cómo te levantas</h2></div>
+        <p class="pequeno">Cómo te sientes hoy manda: si el cuadrante pide más, la app lo rebaja. Siempre puedes hacer menos de lo que marca.</p>
+        <div id="lista-topes" class="lista-topes"></div>
+      </div>
+    </section>
+
+    <!-- ===== Vista HISTÓRICO ===== -->
+    <section id="vista-historico" class="vista" hidden>
+      <div class="tarjeta" id="tarjeta-nube">
+        <div class="titulo-tarjeta"><span data-icono="nube"></span><h2>Cuenta en la nube</h2><button type="button" class="ayuda" data-ayuda="nube"></button></div>
+        <div id="nube-contenido"></div>
+      </div>
+
+      <div class="tarjeta" id="resumen-semana"></div>
+
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="hoy"></span><h2>Calendario</h2><button type="button" class="ayuda" data-ayuda="calendario"></button></div>
+        <div id="calendario"></div>
+        <div id="detalle-dia" class="detalle-dia"></div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="pulso"></span><h2>Readiness: agudo y basal</h2><button type="button" class="ayuda" data-ayuda="graficaNiveles"></button></div>
+        <p class="pequeno">Media de 7 registros frente a tu nivel habitual (90 registros), en los últimos 90 días. La franja sombreada es tu zona normal (basal ± 0,3) y cada punto lleva el color de cómo te levantaste.</p>
+        <div id="grafica-niveles"></div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="historico"></span><h2>Diferencias y deltas</h2><button type="button" class="ayuda" data-ayuda="graficaDeltas"></button></div>
+        <p class="pequeno">Por encima de 0, estás mejor que tu normal; por debajo, peor.</p>
+        <div id="grafica-deltas"></div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="escudo"></span><h2>Copia de seguridad</h2><button type="button" class="ayuda" data-ayuda="copia"></button></div>
+        <p class="pequeno">Los datos se guardan en este navegador (y en tu cuenta si has iniciado sesión en "Cuenta en la nube", arriba del todo). Haz una copia cada semana: en el móvil puedes enviarla directamente a Drive, al correo o a WhatsApp. Incluye la fecha de competición.</p>
+        <p id="ultima-copia" class="pequeno"></p>
+        <div class="botones-fila">
+          <button id="exportar" class="boton-secundario"><span data-icono="compartir"></span>Hacer copia</button>
+          <label class="boton-secundario" tabindex="0">
+            <span data-icono="subir"></span>Importar
+            <input type="file" id="importar" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="papelera"></span><h2>Empezar de cero</h2></div>
+        <p class="pequeno">Borra todos los días apuntados, en este dispositivo y en tu cuenta de la nube (y por tanto también en tus otros dispositivos). La fecha de competición y la fase se mantienen. No se puede deshacer: haz antes una copia si quieres guardarlos.</p>
+        <div class="botones-fila">
+          <button id="borrar-todo" class="boton-secundario boton-peligro"><span data-icono="papelera"></span>Borrar todo el histórico</button>
+        </div>
+      </div>
+    </section>
+    <footer class="pie">
+      <p><b>Tú eres el protagonista.</b> Esta app solo recomienda; tus sensaciones mandan. No es consejo médico.</p>
+      <button type="button" class="enlace" data-ayuda="aviso">Aviso importante y privacidad</button>
+    </footer>
+  </main>
+
+  <!-- ===== Bienvenida ===== -->
+  <dialog id="bienvenida" class="dialogo dialogo-bienvenida" aria-labelledby="bienvenida-titulo">
+    <div class="bienvenida-cabeza">
+      <img src="icons/icon.svg" alt="" width="64" height="64">
+      <h2 id="bienvenida-titulo" tabindex="-1" autofocus>Bienvenido a Complex<span>Training</span></h2>
+      <p>Tu diario de forma para ciclismo de carretera. Cada día apuntas cómo estás y la app te dice <b>qué entreno te conviene hoy</b>, o si toca descansar.</p>
+    </div>
+    <ol class="pasos">
+      <li><span class="paso-num">1</span><div><b>Apunta tu día</b><span>Antes de entrenar, cómo de preparado te sientes y cómo va tu rendimiento. Después, si quieres, tus sensaciones. Son 10 segundos.</span></div></li>
+      <li><span class="paso-num">2</span><div><b>La app compara</b><span>Tu última semana frente a tu nivel normal de los últimos 3 meses, para ver si acumulas fatiga o te estás recuperando.</span></div></li>
+      <li><span class="paso-num">3</span><div><b>Te recomienda el entreno</b><span>Cruza eso con tu rendimiento en una matriz de 9 cuadrantes: descanso, recuperación, fondo, tempo o series.</span></div></li>
+      <li><span class="paso-num">4</span><div><b>Sigue tu evolución</b><span>En Histórico tienes tu semana, un calendario de colores y gráficas. En Entrenos, todos los tipos de sesión.</span></div></li>
+    </ol>
+    <div class="filosofia">
+      <b>Tú eres el protagonista</b>
+      <p>Esta app no es una ciencia exacta: te propone un sistema de entrenamiento en el que mandan tus propias sensaciones, como creemos que debe ser. Si un día tu cuerpo te dice otra cosa, hazle caso.</p>
+    </div>
+    <p class="pequeno bienvenida-pie">Pulsa los iconos <span class="ayuda-muestra" data-icono="interrogacion"></span> para ver qué significa cada dato. Tus datos se guardan en este dispositivo y, si inicias sesión, en tu cuenta privada en la nube.</p>
+    <p class="pequeno bienvenida-pie">No sustituye el consejo de un médico ni de un entrenador. <button type="button" class="enlace" data-ayuda="aviso">Leer el aviso completo</button></p>
+    <button type="button" class="boton-principal" data-cerrar>Empezar</button>
+  </dialog>
+
+  <!-- ===== Ayuda de cada dato ===== -->
+  <dialog id="dialogo-ayuda" class="dialogo" aria-labelledby="ayuda-titulo">
+    <div class="dialogo-cabeza">
+      <span class="dialogo-icono" data-icono="interrogacion"></span>
+      <h2 id="ayuda-titulo" class="dialogo-titulo"></h2>
+      <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar" data-icono="cerrar"></button>
+    </div>
+    <div class="dialogo-texto"></div>
+    <button type="button" class="boton-secundario boton-entendido" data-cerrar>Entendido</button>
+  </dialog>
+
+  <script src="js/iconos.js?v=30"></script>
+  <script src="js/metricas.js?v=30"></script>
+  <script src="js/graficas.js?v=30"></script>
+  <script src="js/recomendacion.js?v=30"></script>
+  <script src="js/ayuda.js?v=30"></script>
+  <script src="js/vendor/supabase.js?v=30"></script>
+  <script src="js/config.js?v=30"></script>
+  <script src="js/nube.js?v=30"></script>
+  <script src="js/app.js?v=30"></script>
+</body>
+</html>

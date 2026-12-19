@@ -3,7 +3,7 @@
   "short_name": "Complex",
   "description": "Registro diario y recomendación de entreno de ciclismo",
   "lang": "es",
-  "start_url": "./",
+  "start_url": "app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f6fb",

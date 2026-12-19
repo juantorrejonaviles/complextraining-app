@@ -10,5 +10,7 @@
  */
 const NUBE_CONFIG = {
   url: 'https://nlrlcdljeosfkvuigcbq.supabase.co',
-  clave: 'sb_publishable_6GO-VvWbpV5SoLxdZIF9IA_VAb0UXuZ'
+  clave: 'sb_publishable_6GO-VvWbpV5SoLxdZIF9IA_VAb0UXuZ',
+  // true: la portada deja crear cuentas nuevas (hay que activarlo también en Supabase)
+  registroAbierto: false
 };
