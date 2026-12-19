@@ -39,7 +39,11 @@ async function pintarCuenta(mensaje = '') {
     return;
   }
   let usuario = null;
-  try { usuario = await usuarioNube(); } catch { /* sin conexión */ }
+  if (!caja.innerHTML.trim()) caja.innerHTML = '<p class="pequeno">Cargando…</p>';
+  try {
+    // si la nube tarda (sin conexión o bloqueada), seguimos sin sesión a los 4 segundos
+    usuario = await Promise.race([usuarioNube(), new Promise(r => setTimeout(() => r(null), 4000))]);
+  } catch { /* sin conexión */ }
 
   if (usuario && modoCuenta === 'nueva') {
     caja.innerHTML = `
