@@ -777,7 +777,7 @@ async function pintarNube() {
       <a class="boton-secundario enlace-analisis" href="analisis.html">${icono('grafica')}Web de análisis</a>
       <button type="button" class="boton-secundario" id="nube-sync">${icono('nube')}Sincronizar ahora</button>
     </div>
-    <p class="pequeno nube-salir"><button type="button" class="enlace" id="nube-salir">Cerrar sesión</button> (tus datos se quedan en este dispositivo y en la nube)</p>
+    <p class="pequeno nube-salir"><button type="button" class="enlace" id="nube-salir">Cerrar sesión</button> (podrás elegir si borrar los datos de este dispositivo)</p>
     <p class="pequeno nube-salir"><button type="button" class="enlace enlace-peligro" id="nube-borrar-cuenta">Borrar mi cuenta</button></p>`;
   $('#nube-sync').addEventListener('click', () => { estadoNube = { clase: 'trabajando', texto: 'Sincronizando…' }; pintarNube(); sincronizarYAvisar(); });
   $('#nube-borrar-cuenta').addEventListener('click', async () => {
@@ -795,10 +795,8 @@ async function pintarNube() {
     }
   });
   $('#nube-salir').addEventListener('click', async () => {
-    if (!confirm('¿Cerrar sesión en este dispositivo? Tus datos no se borran.')) return;
-    await salirNube();
-    estadoNube = { clase: '', texto: '' };
-    pintarNube();
+    if (!await cerrarSesionPreguntando()) return;
+    location.reload(); // repintar todo (los datos pueden haberse borrado)
   });
 }
 

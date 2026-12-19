@@ -404,7 +404,7 @@ async function cargarNube() {
   $('#pie-cuenta').innerHTML = estado.origen === 'nube'
     ? `Sesión iniciada como <b>${escapar(estado.usuario.email)}</b> · <button type="button" class="enlace" id="salir">Cerrar sesión</button>`
     : '';
-  $('#salir')?.addEventListener('click', async () => { await salirNube(); location.reload(); });
+  $('#salir')?.addEventListener('click', async () => { if (await cerrarSesionPreguntando()) location.reload(); });
   pintarTodo();
 }
 

@@ -84,8 +84,7 @@ async function pintarCuenta(mensaje = '') {
       <p class="nube-salir"><button type="button" class="enlace" id="cuenta-salir">Cerrar sesión</button></p>`;
     ponerIconos(caja);
     $('#cuenta-salir').addEventListener('click', async () => {
-      await salirNube();
-      pintarCuenta();
+      if (await cerrarSesionPreguntando()) pintarCuenta();
     });
     return;
   }

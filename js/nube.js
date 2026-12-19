@@ -14,7 +14,8 @@ const NUBE_CLAVES = {
   competicion: 'conplex.competicion.v1',
   fase: 'conplex.fase.v1',
   ajustesActualizado: 'conplex.ajustesActualizado.v1',
-  ultimaSync: 'conplex.ultimaSync.v1'
+  ultimaSync: 'conplex.ultimaSync.v1',
+  dueno: 'conplex.dueno.v1'                  // cuenta a la que pertenecen los datos de este dispositivo
 };
 const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'fase'];
 const HORA_ANTIGUA = '2000-01-01T00:00:00.000Z'; // registros de antes de existir la nube
@@ -73,10 +74,32 @@ async function borrarCuentaNube() {
   localStorage.removeItem(NUBE_CLAVES.ultimaSync);
 }
 
-async function salirNube() {
+/* Borra del dispositivo los días y ajustes de la cuenta (no toca la nube ni el tema). */
+function borrarDatosLocales() {
+  ['registros', 'borrados', 'competicion', 'fase', 'ajustesActualizado', 'ultimaSync', 'dueno']
+    .forEach(k => localStorage.removeItem(NUBE_CLAVES[k]));
+}
+
+/* Cierra sesión. Antes sube lo pendiente (máx. 5 s); con borrarLocal quita también los datos del dispositivo. */
+async function salirNube({ borrarLocal = false } = {}) {
   const c = clienteNube();
-  if (c) await c.auth.signOut();
+  if (c) {
+    clearTimeout(temporizadorNube);
+    try { await Promise.race([sincronizarNube(), new Promise(r => setTimeout(r, 5000))]); } catch { /* sin conexión */ }
+    await c.auth.signOut();
+  }
   localStorage.removeItem(NUBE_CLAVES.ultimaSync);
+  if (borrarLocal) borrarDatosLocales();
+}
+
+/* Pregunta y cierra sesión. Devuelve false si se cancela. */
+async function cerrarSesionPreguntando() {
+  if (!confirm('¿Cerrar sesión en este dispositivo?')) return false;
+  const borrar = confirm('¿Borrar también tus días de este dispositivo?\n\n' +
+    'Siguen guardados en tu cuenta. Bórralos si este móvil u ordenador lo usa otra persona.\n\n' +
+    'Aceptar: borrarlos de aquí · Cancelar: dejarlos');
+  await salirNube({ borrarLocal: borrar });
+  return true;
 }
 
 function traducirError(error) {
@@ -194,6 +217,12 @@ async function sincronizarNube() {
     if (!usuario) return { estado: 'sin-sesion' };
     const c = clienteNube();
 
+    // 0. Si los datos de este dispositivo son de OTRA cuenta (ya están en su nube), no se mezclan:
+    //    se quitan de aquí y se cargan los de la cuenta que acaba de entrar.
+    const dueno = localStorage.getItem(NUBE_CLAVES.dueno);
+    const otraCuenta = !!dueno && dueno !== usuario.id;
+    if (otraCuenta) borrarDatosLocales();
+
     // 1. Registros
     const textoLocal = localStorage.getItem(NUBE_CLAVES.registros) || '[]';
     const textoBorrados = localStorage.getItem(NUBE_CLAVES.borrados) || '{}';
@@ -238,7 +267,8 @@ async function sincronizarNube() {
     }
 
     localStorage.setItem(NUBE_CLAVES.ultimaSync, new Date().toISOString());
-    return { estado: 'ok', subidos: subir.length, cambiosLocales: (!tocadoMientras && textoLocal !== despues) || ajustesCambiados };
+    localStorage.setItem(NUBE_CLAVES.dueno, usuario.id);
+    return { estado: 'ok', subidos: subir.length, cambiosLocales: otraCuenta || (!tocadoMientras && textoLocal !== despues) || ajustesCambiados };
   })();
   try {
     return await sincronizando;
