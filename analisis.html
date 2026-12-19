@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fb">
+  <meta name="description" content="Análisis de tu forma y tu entrenamiento">
+  <title>ComplexTraining · Análisis</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilos.css?v=29">
+  <link rel="stylesheet" href="css/analisis.css?v=29">
+</head>
+<body class="pagina-analisis">
+  <header class="cabecera">
+    <div class="marca">
+      <img src="icons/icon.svg" alt="" width="34" height="34">
+      <h1>Complex<span>Training</span> <small>Análisis</small></h1>
+      <a class="boton-texto" href="./"><span class="solo-ancho">Volver a la </span>app</a>
+      <button type="button" id="cambiar-tema" class="boton-icono boton-tema" aria-label="Tema: automático"></button>
+    </div>
+  </header>
+
+  <main class="ancho">
+    <!-- Acceso -->
+    <section id="acceso" class="tarjeta acceso" hidden>
+      <div class="titulo-tarjeta"><span data-icono="nube"></span><h2>Entra en tu cuenta</h2></div>
+      <p class="pequeno">Con tu cuenta ves todos tus días, de todos tus dispositivos.</p>
+      <form id="form-acceso" class="nube-form">
+        <label class="campo"><span>Email</span><input type="email" id="acceso-email" autocomplete="username" required></label>
+        <label class="campo"><span>Contraseña</span><input type="password" id="acceso-pass" autocomplete="current-password" required></label>
+        <button type="submit" class="boton-principal" id="acceso-entrar">Entrar</button>
+        <p class="nube-error" id="acceso-error" hidden></p>
+      </form>
+      <p class="pequeno sin-cuenta" id="acceso-local" hidden><button type="button" class="enlace" id="ver-local">Ver sin cuenta los datos guardados en este navegador</button></p>
+    </section>
+
+    <!-- Panel -->
+    <section id="panel" hidden>
+      <div class="barra-panel">
+        <div>
+          <h2 class="titulo-panel">Tu temporada</h2>
+          <p class="pequeno" id="origen"></p>
+        </div>
+        <div class="filtros" role="group" aria-label="Periodo">
+          <button type="button" data-periodo="30">30 días</button>
+          <button type="button" data-periodo="90">90 días</button>
+          <button type="button" data-periodo="182">6 meses</button>
+          <button type="button" data-periodo="365">1 año</button>
+          <button type="button" data-periodo="todo">Todo</button>
+        </div>
+      </div>
+
+      <div id="kpis" class="kpis"></div>
+
+      <div class="rejilla-tarjetas">
+        <article class="tarjeta ancha">
+          <div class="titulo-tarjeta"><span data-icono="pulso"></span><h2>Estado de forma: agudo frente a basal</h2></div>
+          <p class="pequeno">Tu media de los últimos 7 registros (agudo) frente a tu nivel habitual de 90 registros (basal). La franja es tu zona normal (basal ± 0,3). Cada punto es cómo te levantaste ese día.</p>
+          <div id="g-forma" class="grafica-contenedor"></div>
+        </article>
+
+        <article class="tarjeta ancha">
+          <div class="titulo-tarjeta"><span data-icono="historico"></span><h2>¿Fresco o fatigado? (agudo − basal)</h2></div>
+          <p class="pequeno">Por encima de 0 estás mejor que tu normal; por debajo, peor. Pasar de +0,3 o de −0,3 cambia el cuadrante de la recomendación.</p>
+          <div id="g-diferencia" class="grafica-contenedor"></div>
+        </article>
+
+        <article class="tarjeta">
+          <div class="titulo-tarjeta"><span data-icono="hoy"></span><h2>Cómo te levantas, semana a semana</h2></div>
+          <p class="pequeno">Días de cada nivel de predisposición por semana.</p>
+          <div id="g-predisposicion" class="grafica-contenedor"></div>
+        </article>
+
+        <article class="tarjeta">
+          <div class="titulo-tarjeta"><span data-icono="subiendo"></span><h2>Rendimiento a lo largo de la temporada</h2></div>
+          <p class="pequeno">Días mejorando, estable o empeorando por semana, con la fase de cada momento debajo.</p>
+          <div id="g-rendimiento" class="grafica-contenedor"></div>
+        </article>
+
+        <article class="tarjeta ancha">
+          <div class="titulo-tarjeta"><span data-icono="llama"></span><h2>Carga semanal por tipo de entreno</h2></div>
+          <p class="pequeno">Carga = minutos × dureza (1–10) de cada entreno apuntado como hecho.</p>
+          <div id="g-carga" class="grafica-contenedor"></div>
+        </article>
+
+        <article class="tarjeta">
+          <div class="titulo-tarjeta"><span data-icono="capas"></span><h2>Reparto por fase: real frente a objetivo</h2></div>
+          <p class="pequeno">Qué parte de tus sesiones de fondo, tempo y series has hecho en cada fase. La raya marca el reparto que busca la app.</p>
+          <div id="g-fases"></div>
+        </article>
+
+        <article class="tarjeta">
+          <div class="titulo-tarjeta"><span data-icono="fondo"></span><h2>Tipos de entreno</h2></div>
+          <p class="pequeno">Horas de cada tipo en el periodo.</p>
+          <div id="g-tipos"></div>
+        </article>
+
+        <article class="tarjeta ancha">
+          <div class="titulo-tarjeta"><span data-icono="fuerza_sup"></span><h2>Fuerza por semana</h2></div>
+          <p class="pequeno">Sesiones de fuerza superior e inferior. La raya es lo que recomienda la app según la fase (Base 2, Específica 1, Competición 1).</p>
+          <div id="g-fuerza" class="grafica-contenedor"></div>
+        </article>
+      </div>
+
+      <details class="tarjeta tabla-datos">
+        <summary>Ver todos los datos del periodo en una tabla</summary>
+        <div class="botones-fila"><button type="button" class="boton-secundario" id="exportar-csv"><span data-icono="descargar"></span>Descargar en Excel (CSV)</button></div>
+        <div class="tabla-scroll"><table id="tabla"></table></div>
+      </details>
+
+      <p class="pequeno pie-panel" id="pie-cuenta"></p>
+    </section>
+
+    <section id="vacio" class="tarjeta" hidden>
+      <p class="vacio" id="vacio-texto"></p>
+    </section>
+  </main>
+
+  <script src="js/iconos.js?v=29"></script>
+  <script src="js/metricas.js?v=29"></script>
+  <script src="js/recomendacion.js?v=29"></script>
+  <script src="js/vendor/supabase.js?v=29"></script>
+  <script src="js/config.js?v=29"></script>
+  <script src="js/nube.js?v=29"></script>
+  <script src="js/graficas-web.js?v=29"></script>
+  <script src="js/analisis.js?v=29"></script>
+</body>
+</html>

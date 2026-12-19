@@ -1,0 +1,249 @@
+/*
+ * NUBE: cuenta y sincronización con Supabase.
+ *
+ * La app sigue guardando todo en el dispositivo (funciona sin conexión). Si has
+ * iniciado sesión, además sube tus cambios y baja los de tus otros dispositivos.
+ * Cada día lleva la hora de su último cambio ("actualizado"): si el mismo día se
+ * ha tocado en dos sitios, gana la versión más reciente. Los días borrados se
+ * recuerdan como "borrado" para que no vuelvan a aparecer desde la nube.
+ */
+
+const NUBE_CLAVES = {
+  registros: 'conplex.registros.v1',
+  borrados: 'conplex.borrados.v1',            // { fecha: hora del borrado }
+  competicion: 'conplex.competicion.v1',
+  fase: 'conplex.fase.v1',
+  ajustesActualizado: 'conplex.ajustesActualizado.v1',
+  ultimaSync: 'conplex.ultimaSync.v1'
+};
+const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'fase'];
+const HORA_ANTIGUA = '2000-01-01T00:00:00.000Z'; // registros de antes de existir la nube
+
+let clienteSupabase = null;
+
+function nubeConfigurada() {
+  return typeof NUBE_CONFIG !== 'undefined' && !!NUBE_CONFIG.url && !!NUBE_CONFIG.clave && typeof supabase !== 'undefined';
+}
+
+function clienteNube() {
+  if (!nubeConfigurada()) return null;
+  if (!clienteSupabase) clienteSupabase = supabase.createClient(NUBE_CONFIG.url, NUBE_CONFIG.clave);
+  return clienteSupabase;
+}
+
+async function usuarioNube() {
+  const c = clienteNube();
+  if (!c) return null;
+  const { data } = await c.auth.getSession();
+  return data?.session?.user ?? null;
+}
+
+async function entrarNube(email, contrasena) {
+  const { data, error } = await clienteNube().auth.signInWithPassword({ email, password: contrasena });
+  if (error) throw new Error(traducirError(error));
+  return data.user;
+}
+
+async function salirNube() {
+  const c = clienteNube();
+  if (c) await c.auth.signOut();
+  localStorage.removeItem(NUBE_CLAVES.ultimaSync);
+}
+
+function traducirError(error) {
+  const m = (error?.message || '').toLowerCase();
+  if (m.includes('invalid login')) return 'Email o contraseña incorrectos.';
+  if (m.includes('email not confirmed')) return 'Falta confirmar el email (revisa tu correo).';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'Sin conexión con la nube. Prueba más tarde.';
+  if (m.includes('rate limit')) return 'Demasiados intentos. Espera un minuto.';
+  return error?.message || 'Error desconocido.';
+}
+
+/* Baja TODOS los registros de la cuenta (de 1000 en 1000, el máximo por petición). */
+async function leerRegistrosNube({ incluirBorrados = false } = {}) {
+  const c = clienteNube();
+  const todos = [];
+  for (let desde = 0; ; desde += 1000) {
+    let consulta = c.from('registros').select('*').order('fecha').range(desde, desde + 999);
+    if (!incluirBorrados) consulta = consulta.eq('borrado', false);
+    const { data, error } = await consulta;
+    if (error) throw new Error(traducirError(error));
+    todos.push(...data);
+    if (data.length < 1000) break;
+  }
+  return todos;
+}
+
+async function leerAjustesNube() {
+  const { data, error } = await clienteNube().from('ajustes').select('*').maybeSingle();
+  if (error) throw new Error(traducirError(error));
+  return data;
+}
+
+/* ---------- Lógica de fusión (pura, sin red: se puede probar aparte) ---------- */
+
+const horaDe = x => Date.parse(x?.actualizado || HORA_ANTIGUA) || 0;
+
+function limpiarRegistro(r) {
+  const limpio = {};
+  CAMPOS_REGISTRO.forEach(k => { limpio[k] = r[k] ?? null; });
+  if (limpio.nota === null) limpio.nota = '';
+  limpio.actualizado = r.actualizado || HORA_ANTIGUA;
+  return limpio;
+}
+
+/*
+ * locales: registros del dispositivo · borrados: { fecha: hora } · remotos: filas de la nube.
+ * Devuelve la lista final para el dispositivo y las filas que hay que subir.
+ */
+function fusionarRegistros(locales, borrados, remotos) {
+  const porFecha = new Map();
+  locales.forEach(r => porFecha.set(r.fecha, { local: r }));
+  Object.entries(borrados || {}).forEach(([fecha, hora]) => {
+    const e = porFecha.get(fecha) || {};
+    if (!e.local || horaDe(e.local) < Date.parse(hora)) e.localBorrado = hora;
+    porFecha.set(fecha, e);
+  });
+  remotos.forEach(r => {
+    const e = porFecha.get(r.fecha) || {};
+    e.remoto = r;
+    porFecha.set(r.fecha, e);
+  });
+
+  const final = [];
+  const subir = [];
+  porFecha.forEach((e, fecha) => {
+    // versión local: el registro o su borrado, la que sea más nueva
+    const local = e.localBorrado ? { fecha, borrado: true, actualizado: e.localBorrado } : e.local ? { ...e.local, borrado: false } : null;
+    const remoto = e.remoto || null;
+    let ganador;
+    if (local && (!remoto || horaDe(local) > horaDe(remoto))) {
+      ganador = local;
+      if (!(local.borrado && !remoto)) subir.push(local); // borrar algo que la nube no tiene: nada que subir
+    } else {
+      ganador = remoto;
+    }
+    if (ganador && !ganador.borrado) final.push(limpiarRegistro(ganador));
+  });
+  final.sort((a, b) => b.fecha.localeCompare(a.fecha));
+  return { final, subir };
+}
+
+function filaParaSubir(r, userId) {
+  if (r.borrado) {
+    // una fila borrada aún necesita los campos obligatorios
+    return { user_id: userId, fecha: r.fecha, predisposicion: 'normal', mejora: 'estable', borrado: true, actualizado: r.actualizado };
+  }
+  const fila = { user_id: userId, borrado: false };
+  CAMPOS_REGISTRO.forEach(k => { fila[k] = r[k] ?? null; });
+  fila.actualizado = r.actualizado || HORA_ANTIGUA;
+  return fila;
+}
+
+/* ---------- Sincronización completa ---------- */
+
+let sincronizando = null;
+
+async function sincronizarNube() {
+  if (sincronizando) return sincronizando;
+  sincronizando = (async () => {
+    const usuario = await usuarioNube();
+    if (!usuario) return { estado: 'sin-sesion' };
+    const c = clienteNube();
+
+    // 1. Registros
+    const textoLocal = localStorage.getItem(NUBE_CLAVES.registros) || '[]';
+    const textoBorrados = localStorage.getItem(NUBE_CLAVES.borrados) || '{}';
+    const locales = JSON.parse(textoLocal);
+    const borrados = JSON.parse(textoBorrados);
+    const remotos = await leerRegistrosNube({ incluirBorrados: true });
+    const { final, subir } = fusionarRegistros(locales, borrados, remotos);
+    for (let i = 0; i < subir.length; i += 500) {
+      const lote = subir.slice(i, i + 500).map(r => filaParaSubir(r, usuario.id));
+      const { error } = await c.from('registros').upsert(lote, { onConflict: 'user_id,fecha' });
+      if (error) throw new Error(traducirError(error));
+    }
+    const despues = JSON.stringify(final);
+    const tocadoMientras = (localStorage.getItem(NUBE_CLAVES.registros) || '[]') !== textoLocal ||
+      (localStorage.getItem(NUBE_CLAVES.borrados) || '{}') !== textoBorrados;
+    if (tocadoMientras) {
+      // has cambiado algo mientras sincronizaba: no lo piso, otra vuelta en un momento
+      avisarCambioNube();
+    } else {
+      localStorage.setItem(NUBE_CLAVES.registros, despues);
+      localStorage.removeItem(NUBE_CLAVES.borrados);
+    }
+
+    // 2. Ajustes (competición y fase): gana el cambio más reciente
+    const remotoAj = await leerAjustesNube();
+    const horaLocalAj = localStorage.getItem(NUBE_CLAVES.ajustesActualizado);
+    let ajustesCambiados = false;
+    if (remotoAj && (!horaLocalAj || Date.parse(remotoAj.actualizado) > Date.parse(horaLocalAj))) {
+      const comp = remotoAj.competicion, fase = remotoAj.fase;
+      if (comp) localStorage.setItem(NUBE_CLAVES.competicion, comp); else localStorage.removeItem(NUBE_CLAVES.competicion);
+      if (fase) localStorage.setItem(NUBE_CLAVES.fase, fase); else localStorage.removeItem(NUBE_CLAVES.fase);
+      localStorage.setItem(NUBE_CLAVES.ajustesActualizado, remotoAj.actualizado);
+      ajustesCambiados = true;
+    } else if (horaLocalAj && (!remotoAj || Date.parse(horaLocalAj) > Date.parse(remotoAj.actualizado))) {
+      const { error } = await c.from('ajustes').upsert({
+        user_id: usuario.id,
+        competicion: localStorage.getItem(NUBE_CLAVES.competicion) || null,
+        fase: localStorage.getItem(NUBE_CLAVES.fase) || null,
+        actualizado: horaLocalAj
+      });
+      if (error) throw new Error(traducirError(error));
+    }
+
+    localStorage.setItem(NUBE_CLAVES.ultimaSync, new Date().toISOString());
+    return { estado: 'ok', subidos: subir.length, cambiosLocales: (!tocadoMientras && textoLocal !== despues) || ajustesCambiados };
+  })();
+  try {
+    return await sincronizando;
+  } finally {
+    sincronizando = null;
+  }
+}
+
+/* La app avisa de cada cambio; se sube unos segundos después (agrupa varios cambios seguidos). */
+let temporizadorNube = null;
+let alTerminarSincronizacion = null; // la app pone aquí qué hacer al acabar
+
+function avisarCambioNube() {
+  if (!nubeConfigurada()) return;
+  clearTimeout(temporizadorNube);
+  temporizadorNube = setTimeout(() => sincronizarYAvisar(), 2000);
+}
+
+async function sincronizarYAvisar() {
+  try {
+    const r = await sincronizarNube();
+    alTerminarSincronizacion?.(r, null);
+    return r;
+  } catch (e) {
+    alTerminarSincronizacion?.(null, e);
+    return null;
+  }
+}
+
+/* Botón con un ojo para ver u ocultar la contraseña mientras se escribe. */
+function ponerOjoContrasena(input) {
+  if (!input || input.parentElement.classList.contains('con-ojo')) return;
+  const caja = document.createElement('span');
+  caja.className = 'con-ojo';
+  input.replaceWith(caja);
+  caja.appendChild(input);
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton-ojo';
+  const pintar = () => {
+    const visible = input.type === 'text';
+    boton.innerHTML = icono(visible ? 'ojo_no' : 'ojo');
+    boton.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    boton.title = boton.getAttribute('aria-label');
+  };
+  boton.addEventListener('click', () => { input.type = input.type === 'password' ? 'text' : 'password'; pintar(); input.focus(); });
+  pintar();
+  caja.appendChild(boton);
+}
+
+if (typeof module !== 'undefined') module.exports = { fusionarRegistros, filaParaSubir, limpiarRegistro };
