@@ -768,7 +768,7 @@ async function pintarNube() {
         <button type="submit" class="boton-principal" id="nube-entrar">Iniciar sesión</button>
         <p class="nube-error" id="nube-error" hidden></p>
       </form>
-      <p class="pequeno nube-enlaces"><a href="index.html#cuenta">¿No tienes cuenta o has olvidado la contraseña?</a></p>`;
+      <p class="pequeno nube-enlaces"><a href="index.html#crear">¿No tienes cuenta? Créala aquí</a> · <a href="index.html#olvido">¿Has olvidado la contraseña?</a></p>`;
     ponerOjoContrasena($('#nube-pass'));
     $('#nube-form').addEventListener('submit', async e => {
       e.preventDefault();

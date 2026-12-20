@@ -31,6 +31,9 @@ if (enlaceCorreo.get('type') === 'signup') mensajeInicial = 'Tu email está conf
 if (enlaceCorreo.get('type') === 'recovery') modoCuenta = 'nueva';
 if (enlaceCorreo.get('error_description')) mensajeInicial = 'El enlace del correo no es válido o ha caducado. Pide uno nuevo.';
 const registroAbierto = () => typeof NUBE_CONFIG !== 'undefined' && NUBE_CONFIG.registroAbierto === true;
+// enlaces desde la app: index.html#crear (crear cuenta) e index.html#olvido (contraseña olvidada)
+if (location.hash === '#crear' && registroAbierto()) modoCuenta = 'crear';
+if (location.hash === '#olvido') modoCuenta = 'olvido';
 
 async function pintarCuenta(mensaje = '') {
   const caja = $('#cuenta-contenido');
@@ -262,5 +265,5 @@ if (nubeConfigurada()) {
   });
 }
 pintarCuenta(mensajeInicial);
-if (location.hash.includes('cuenta')) document.querySelector('#cuenta').scrollIntoView();
+if (['#cuenta', '#crear', '#olvido'].includes(location.hash)) document.querySelector('#cuenta').scrollIntoView();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
