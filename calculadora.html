@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fb">
+  <meta name="description" content="Calculadora de ley de potencias: tu curva de fatiga, estimaciones por duración y zonas de entrenamiento.">
+  <title>ComplexTraining · Calculadora de ley de potencias</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilos.css?v=40">
+  <link rel="stylesheet" href="css/calculadora.css?v=40">
+</head>
+<body class="pagina-calc">
+  <header class="cabecera">
+    <div class="marca">
+      <img src="icons/icon.svg" alt="" width="34" height="34">
+      <h1>Complex<span>Training</span> <small>Calculadora</small></h1>
+      <a class="boton-texto" href="index.html">Volver</a>
+      <button type="button" id="cambiar-tema" class="boton-icono boton-tema" aria-label="Tema: automático"></button>
+    </div>
+  </header>
+
+  <main class="ancho-calc">
+    <section class="portada-calc">
+      <h2>Tu ley de potencias</h2>
+      <p>Introduce entre 2 y 4 esfuerzos máximos y descubre cuánto rendimiento pierdes cada vez que duplicas la duración, qué podrías sostener en otras duraciones y tus zonas de entrenamiento.</p>
+    </section>
+
+    <!-- Datos -->
+    <section class="tarjeta">
+      <div class="titulo-tarjeta"><span data-icono="lapiz"></span><h2>Tus esfuerzos</h2></div>
+      <div class="selector-deporte" role="tablist" aria-label="Deporte">
+        <button type="button" role="tab" id="tab-bici" aria-selected="true">Ciclismo</button>
+        <button type="button" role="tab" id="tab-carrera" aria-selected="false">Carrera</button>
+      </div>
+      <p class="pequeno" id="inst"></p>
+      <div class="desliza">
+        <table class="tabla-entrada">
+          <thead><tr id="cab"></tr></thead>
+          <tbody id="filas"></tbody>
+        </table>
+      </div>
+      <div class="extras">
+        <label class="campo" id="caja-peso"><span>Peso <em>kg · opcional, para W/kg</em></span><input type="number" id="peso" min="30" max="150" step="0.1" inputmode="decimal"></label>
+        <label class="campo"><span>FC máxima <em>ppm · opcional</em></span><input type="number" id="fcmax" min="120" max="230" step="1" inputmode="numeric"></label>
+      </div>
+      <details class="avanzado">
+        <summary>Ajustes avanzados</summary>
+        <label for="k" class="etiqueta-k">Fatiga extra más allá de tu test más largo: <b id="k-val"></b></label>
+        <input type="range" id="k" min="0" max="0.12" step="0.01">
+        <p class="pequeno" id="k-nota"></p>
+        <button type="button" class="boton-mini" id="k-reset">Restablecer</button>
+      </details>
+      <div class="botones-fila">
+        <button type="button" class="boton-secundario" id="ejemplo"><span data-icono="descargar"></span>Cargar ejemplo</button>
+        <button type="button" class="boton-secundario" id="borrar"><span data-icono="papelera"></span>Borrar datos</button>
+      </div>
+      <div class="avisos" id="avisos" aria-live="polite"></div>
+    </section>
+
+    <div id="res" class="apagado">
+      <!-- Curva -->
+      <section class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="bajando"></span><h2>Tu curva de fatiga</h2></div>
+        <div class="kpis-calc">
+          <div class="kpi destacado">
+            <div class="k">Pérdida al duplicar la duración</div>
+            <div class="v" id="perdida">—</div>
+            <div class="d">Medida entre tus tests: lo que cae tu <span class="mag">potencia</span> al pasar de 10′ a 20′, de 30′ a 1 h…</div>
+            <div class="d" id="perdida-ext"></div>
+          </div>
+          <div class="kpi">
+            <div class="k">Perfil</div>
+            <div class="v v-texto" id="perfil">—</div>
+            <div class="d" id="perfil-d"></div>
+          </div>
+          <div class="kpi">
+            <div class="k">Coherencia de tus datos</div>
+            <div id="sello"></div>
+            <div class="d" id="calidad-d"></div>
+            <table class="residuos" id="resid"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Estimaciones -->
+      <section class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="reloj"></span><h2 id="t-est">Potencias estimadas</h2></div>
+        <p class="pequeno">Lo máximo que el modelo cree que podrías sostener en cada duración, con todo a favor. El calor, el desnivel, el viento o comer y beber mal casi siempre restan, sobre todo en lo largo.</p>
+        <div class="desliza"><table class="tabla-est"><thead><tr id="est-cab"></tr></thead><tbody><tr id="est-fila"></tr></tbody></table></div>
+        <p class="leyenda">Sin marca: dentro del rango de tus tests · <span class="ext1">fuera del rango, hasta el doble o la mitad</span> · <span class="ext2">lejos de tus tests: solo orientativo</span></p>
+      </section>
+
+      <!-- CP -->
+      <section class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="tempo"></span><h2 id="t-cp">Tu CP y tu W′</h2></div>
+        <p class="pequeno" id="n-cp"></p>
+        <div class="kpis-calc dos">
+          <div class="kpi"><div class="k" id="l-cp"></div><div class="v" id="cp">—</div><div class="d" id="cp-d"></div></div>
+          <div class="kpi"><div class="k" id="l-wp"></div><div class="v" id="wp">—</div><div class="d" id="wp-d"></div></div>
+        </div>
+      </section>
+
+      <!-- Gráfica -->
+      <section class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="grafica"></span><h2>Ley de potencias frente a potencia crítica</h2></div>
+        <p class="pequeno" id="n-graf"></p>
+        <div class="grafica-calc" id="graf"><div class="tip" id="tip"></div></div>
+      </section>
+
+      <!-- Zonas -->
+      <section class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="capas"></span><h2>Tus zonas de entrenamiento</h2></div>
+        <p class="pequeno" id="n-zonas"></p>
+        <div class="desliza">
+          <table class="tabla-zonas">
+            <thead><tr><th></th><th>Zona</th><th id="th-med">Potencia</th><th id="th-kg">W/kg</th><th>FC <span class="ref">ref.</span></th><th>RPE</th><th>Para qué</th></tr></thead>
+            <tbody id="zonas"></tbody>
+          </table>
+        </div>
+        <p class="leyenda" id="n-fc"></p>
+      </section>
+    </div>
+
+    <!-- Explicación -->
+    <section class="tarjeta texto-calc">
+      <div class="titulo-tarjeta"><span data-icono="info"></span><h2>Cómo funciona</h2></div>
+      <p>Cuando alargas un esfuerzo máximo tu rendimiento cae, y en casi todos los deportistas de resistencia cae en una proporción parecida cada vez que la duración se duplica. Eso es una <b>ley de potencias</b>: rendimiento = A · tiempo<sup>B</sup>. El exponente B resume tu resistencia a la fatiga, y aquí lo verás como «porcentaje perdido por duplicación».</p>
+      <h3>Cómo hacer los tests</h3>
+      <ul>
+        <li>Esfuerzos de verdad máximos y bien repartidos, en condiciones parecidas (terreno, temperatura, descanso previo) y en pocas semanas.</li>
+        <li>Duraciones distintas entre 4 minutos y 10 horas. Mejor si el más largo dura al menos el doble que el más corto: por ejemplo 5′, 12′ y 30′ o, corriendo, 3 km, 10 km y media maratón.</li>
+        <li>Con 3 o 4 esfuerzos la calculadora comprueba si tus datos encajan entre sí; con 2 no puede.</li>
+      </ul>
+      <h3>Por qué no basta la potencia crítica</h3>
+      <p>El modelo de potencia crítica (CP y W′) describe bien los esfuerzos de unos 2 a 20 minutos, pero da por hecho que podrías sostener la CP sin límite de tiempo. La ley de potencias sigue bajando con las horas, que es lo que pasa en la práctica. Por eso usamos la ley de potencias para estimar duraciones largas y para las zonas.</p>
+      <h3>Límites</h3>
+      <p>Fuera de las duraciones de tus tests el modelo extrapola, y las tablas lo marcan. Corriendo, el impacto y el daño muscular hacen que la velocidad caiga más deprisa en las duraciones muy largas de lo que dicen unos tests cortos. Por eso, más allá de tu test más largo, se suma poco a poco una fatiga extra que puedes ver y cambiar en «Ajustes avanzados».</p>
+    </section>
+
+    <footer class="pie">
+      <p><b>Tú eres el protagonista.</b> Son estimaciones de un modelo: tus sensaciones y tu entrenador mandan. No es consejo médico.</p>
+      <p>Los datos que escribes aquí se quedan en tu navegador: no se envían a ningún sitio.</p>
+    </footer>
+  </main>
+
+  <script src="js/iconos.js?v=40"></script>
+  <script src="js/calculadora.js?v=40"></script>
+</body>
+</html>
