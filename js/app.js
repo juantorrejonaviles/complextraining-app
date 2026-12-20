@@ -10,9 +10,13 @@ const CLAVE_FASE = 'conplex.fase.v1';
 const DIAS_AVISO_COPIA = 7;
 const DIAS_DATOS_ANTIGUOS = 21; // si la media de 7 registros incluye días más viejos, no se usa la matriz
 const COLOR_NIVEL = { 1: '#dc2626', 2: '#ea580c', 3: '#eab308', 4: '#65a30d', 5: '#059669' };
-const NOMBRE_CORTO = { descanso: 'Descanso', recuperacion: 'Recuperación', fondo: 'Fondo', tempo: 'Tempo', series: 'Series', series_ext: 'S. extensivas', series_int: 'S. intensivas', fuerza_sup: 'F. superior', fuerza_inf: 'F. inferior' };
+// series_ext y series_int son tipos antiguos: al leer se convierten en "series" (Series VO2max).
+const NOMBRE_CORTO = { descanso: 'Descanso', recuperacion: 'Recuperación', fondo: 'Fondo', tempo: 'Tempo', series: 'Series VO2max', caminar: 'Caminar', fuerza_sup: 'F. superior', fuerza_inf: 'F. inferior' };
 const TIPOS_FUERZA = ['fuerza_sup', 'fuerza_inf'];
-const HECHOS = ['descanso', 'recuperacion', 'fondo', 'tempo', 'series_ext', 'series_int', 'fuerza_sup', 'fuerza_inf'].map(t => ({ valor: t, texto: NOMBRE_CORTO[t] }));
+const HECHOS = ['descanso', 'recuperacion', 'fondo', 'tempo', 'series', 'caminar', 'fuerza_sup', 'fuerza_inf'].map(t => ({ valor: t, texto: NOMBRE_CORTO[t] }));
+// La sección "Próxima competición" está oculta por ahora (20-12-2026): sin fecha, la app no la usa.
+const COMPETICION_ACTIVA = false;
+const fechaCompeticion = () => COMPETICION_ACTIVA ? (localStorage.getItem(CLAVE_COMPETICION) || '') : '';
 
 /* Significado de cada nivel de readiness. */
 const PREDISPOSICIONES = [
@@ -50,7 +54,9 @@ const dibujo = {
 function leerRegistros() {
   try {
     const datos = JSON.parse(localStorage.getItem(CLAVE_ALMACEN) || '[]');
-    return Array.isArray(datos) ? datos : [];
+    if (!Array.isArray(datos)) return [];
+    datos.forEach(r => { if (r && (r.hecho === 'series_ext' || r.hecho === 'series_int')) r.hecho = 'series'; });
+    return datos;
   } catch {
     return [];
   }
@@ -283,7 +289,7 @@ function recomendacionDe(registro) {
   const antiguos = ultimos.length > 1 && diasEntre(ultimos[ultimos.length - 1].fecha, registro.fecha) > DIAS_DATOS_ANTIGUOS;
   // el día de hoy usa la fase actual; los días pasados, la que tenían al guardarlos
   const fase = registro.fecha >= hoyISO() ? faseActual() : (registro.fase || null);
-  const comp = localStorage.getItem(CLAVE_COMPETICION);
+  const comp = fechaCompeticion();
   const diasCompeticion = fechaValida(comp) ? diasEntre(registro.fecha, comp) : null;
   const rec = recomendar(registro, anteriores, metricaHoy, { datosAntiguos: antiguos ? hueco : 0, fase, diasCompeticion });
   return { rec, metricas, metricaHoy, hastaHoy };
@@ -341,7 +347,7 @@ function mostrarRecomendacion(registro) {
 /* Consejo de afinamiento según la fecha de competición y el readiness del día elegido. */
 function mostrarCompeticion() {
   const caja = $('#consejo-competicion');
-  const fechaComp = localStorage.getItem(CLAVE_COMPETICION) || '';
+  const fechaComp = fechaCompeticion();
   $('#fecha-competicion').value = fechaComp;
   if (!fechaValida(fechaComp)) { caja.innerHTML = ''; return; }
   const dia = diaElegido();
@@ -458,7 +464,7 @@ function pintarEstadoHoy() {
   if (racha) pastillas.push(`<span class="pastilla racha">${icono('llama')}${racha} día${racha === 1 ? '' : 's'} seguido${racha === 1 ? '' : 's'}${r ? '' : ' · no la pierdas hoy'}</span>`);
   const fase = faseActual();
   if (fase) pastillas.push(`<span class="pastilla fase">${icono('capas')}Fase ${FASES[fase].nombre}</span>`);
-  const comp = localStorage.getItem(CLAVE_COMPETICION);
+  const comp = fechaCompeticion();
   if (fechaValida(comp)) {
     const d = diasEntre(hoy, comp);
     if (d >= 0 && d <= 60) {
@@ -617,7 +623,7 @@ function pintarResumenSemana() {
       <div><span>Cuadrante habitual</span><b>${cuadrante || '—'}<small>${cuadrante ? CUADRANTES[cuadrante].nombre : ''}</small></b></div>
       <div><span>Entrenado</span><b>${minutos ? `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')}` : '—'}<small>${carga ? `carga ${carga}` : 'apunta tus entrenos'}</small></b></div>
     </div>
-    ${Object.keys(tipos).length ? `<div class="semana-tipos">${[...ORDEN_INTENSIDAD, 'series_ext', 'series_int', ...TIPOS_FUERZA].filter(k => tipos[k]).map(k => `<span class="chip chip-hecho tipo-${k}">${icono(k)}${NOMBRE_CORTO[k]} × ${tipos[k]}</span>`).join('')}</div>` : ''}
+    ${Object.keys(tipos).length ? `<div class="semana-tipos">${[...ORDEN_INTENSIDAD, 'caminar', ...TIPOS_FUERZA].filter(k => tipos[k]).map(k => `<span class="chip chip-hecho tipo-${k}">${icono(k)}${NOMBRE_CORTO[k]} × ${tipos[k]}</span>`).join('')}</div>` : ''}
     ${t ? pintarAvisoTendencia(t.clase, t.titulo, t.texto, ICONO_TENDENCIA[t.clase]) : ''}`;
 }
 
@@ -724,6 +730,15 @@ function filaHistorico(r) {
 
 /* ---------- Cuenta en la nube ---------- */
 
+/* El alias de la cuenta, en la cabecera (guardado en el dispositivo para verlo sin conexión). */
+function pintarAlias() {
+  const alias = localStorage.getItem(NUBE_CLAVES.alias);
+  const el = $('#alias-cabecera');
+  el.hidden = !alias;
+  el.innerHTML = alias ? `${icono('cuenta')}<span>${escaparHtml(alias)}</span>` : '';
+  el.title = alias ? `Hola, ${alias}` : '';
+}
+
 const escaparHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let estadoNube = { clase: '', texto: '' };
 
@@ -771,15 +786,46 @@ async function pintarNube() {
   }
   const ultima = localStorage.getItem(NUBE_CLAVES.ultimaSync);
   const estado = estadoNube.texto ? estadoNube : { clase: ultima ? 'ok' : '', texto: `Sincronizado ${horaCorta(ultima)}` };
-  caja.innerHTML = `<p class="pequeno">Sesión iniciada como <b>${escaparHtml(usuario.email)}</b>.</p>
+  recordarAlias(usuario);
+  pintarAlias();
+  const perfil = perfilDe(usuario);
+  const completo = perfilCompleto(perfil);
+  caja.innerHTML = `<p class="pequeno">Sesión iniciada como <b>${escaparHtml(perfil.alias || usuario.email)}</b>${perfil.alias ? ` (${escaparHtml(usuario.email)})` : ''}.</p>
     <p class="nube-estado ${estado.clase}"><span class="punto"></span><span>${escaparHtml(estado.texto)}</span></p>
     <div class="botones-fila">
       <a class="boton-secundario enlace-analisis" href="analisis.html">${icono('grafica')}Web de análisis</a>
       <button type="button" class="boton-secundario" id="nube-sync">${icono('nube')}Sincronizar ahora</button>
     </div>
+    <details class="perfil" id="perfil"${completo ? '' : ' open'}>
+      <summary>${icono('lapiz')}Mi perfil${completo ? '' : ' <span class="perfil-falta">· complétalo</span>'}</summary>
+      ${completo ? '' : '<p class="pequeno">Faltan datos de tu perfil. El alias es el nombre que aparece en la cabecera de la app.</p>'}
+      <form id="form-perfil" class="nube-form">
+        ${camposPerfilHtml('perfil', perfil)}
+        <button type="submit" class="boton-secundario" id="perfil-guardar">${icono('check')}Guardar perfil</button>
+        <p class="nube-error" id="perfil-error" hidden></p>
+        <p class="pequeno perfil-ok" id="perfil-ok" hidden>Perfil guardado.</p>
+      </form>
+    </details>
     <p class="pequeno nube-salir"><button type="button" class="enlace" id="nube-salir">Cerrar sesión</button> (podrás elegir si borrar los datos de este dispositivo)</p>
     <p class="pequeno nube-salir"><button type="button" class="enlace enlace-peligro" id="nube-borrar-cuenta">Borrar mi cuenta</button></p>`;
   $('#nube-sync').addEventListener('click', () => { estadoNube = { clase: 'trabajando', texto: 'Sincronizando…' }; pintarNube(); sincronizarYAvisar(); });
+  $('#form-perfil').addEventListener('submit', async e => {
+    e.preventDefault();
+    const error = $('#perfil-error'), ok = $('#perfil-ok'), boton = $('#perfil-guardar');
+    error.hidden = true; ok.hidden = true;
+    try {
+      const datos = leerCamposPerfil('perfil');
+      boton.disabled = true;
+      await guardarPerfilNube(datos);
+      pintarAlias();
+      await pintarNube();
+      $('#perfil-ok').hidden = false;
+      $('#perfil').open = true;
+    } catch (err) {
+      error.textContent = err.message; error.hidden = false;
+      boton.disabled = false;
+    }
+  });
   $('#nube-borrar-cuenta').addEventListener('click', async () => {
     if (!confirm('¿Borrar tu cuenta y todos tus datos de la nube? No se puede deshacer.\n\nLo que hay en este dispositivo se queda aquí; si también quieres borrarlo, usa "Borrar todo el histórico" más abajo.')) return;
     const texto = prompt('Para confirmar, escribe BORRAR');
@@ -787,6 +833,7 @@ async function pintarNube() {
     if (texto.trim().toUpperCase() !== 'BORRAR') { alert('No has escrito BORRAR. No se ha borrado nada.'); return; }
     try {
       await borrarCuentaNube();
+      pintarAlias();
       estadoNube = { clase: '', texto: '' };
       pintarNube();
       alert('Tu cuenta y tus datos de la nube se han borrado.');
@@ -872,7 +919,7 @@ function importar(archivo) {
       mejora: r.mejora,
       sensaciones: [1, 2, 3, 4, 5].includes(r.sensaciones) ? r.sensaciones : null,
       nota: typeof r.nota === 'string' ? r.nota.slice(0, 1000) : '',
-      hecho: NOMBRE_CORTO[r.hecho] ? r.hecho : null,
+      hecho: NOMBRE_CORTO[familia(r.hecho)] ? familia(r.hecho) : null,
       minutos: Number.isInteger(r.minutos) && r.minutos > 0 && r.minutos <= 900 ? r.minutos : null,
       rpe: Number.isInteger(r.rpe) && r.rpe >= 1 && r.rpe <= 10 ? r.rpe : null,
       fase: FASES[r.fase] ? r.fase : null
@@ -897,7 +944,7 @@ async function borrarTodo() {
   const n = leerRegistros().length;
   if (!confirm(`¿Borrar TODO el histórico${n ? ` (${n} días en este dispositivo)` : ''}` +
     `${conCuenta ? ', también en tu cuenta de la nube y en tus otros dispositivos' : ''}?\n\n` +
-    'La fecha de competición y la fase se mantienen. No se puede deshacer. Si quieres guardarlo, cancela y pulsa antes "Hacer copia".')) return;
+    'La fase se mantiene. No se puede deshacer. Si quieres guardarlo, cancela y pulsa antes "Hacer copia".')) return;
   const texto = prompt('Para confirmar, escribe BORRAR');
   if (texto === null) return;
   if (texto.trim().toUpperCase() !== 'BORRAR') { alert('No has escrito BORRAR. No se ha borrado nada.'); return; }
@@ -974,11 +1021,7 @@ function crearRecordatorio() {
 function pintarEntrenos() {
   const cuadrantesDe = t => Object.keys(CUADRANTES).filter(c => CUADRANTES[c].entreno === t);
   const alternativaEn = t => Object.keys(CUADRANTES).filter(c => (CUADRANTES[c].alternativas || []).includes(t));
-  const lista = ORDEN_INTENSIDAD.flatMap((t, i) => t === 'series' ? [['series_ext', i], ['series_int', i]] : [[t, i]]);
-  const reglaSeries = {
-    series_ext: ' <b>Variante por defecto</b> en fases Base y Específica, o si te levantas Normal.',
-    series_int: ' <b>Se elige</b> en fase Competición o en el cuadrante 3, solo si te levantas Bien o A tope.'
-  };
+  const lista = ORDEN_INTENSIDAD.map((t, i) => [t, i]);
   $('#lista-entrenos').innerHTML = lista.map(([t, i]) => {
     const e = ENTRENOS[t], cs = cuadrantesDe(familia(t));
     return `<article class="entreno tipo-${t}">
@@ -988,9 +1031,19 @@ function pintarEntrenos() {
       </div>
       <p class="entreno-objetivo">${e.objetivo}</p>
       <p class="entreno-detalle">${e.detalle}</p>
-      <p class="entreno-cuando"><b>Cuándo:</b> ${cs.length ? 'cuadrante' + (cs.length > 1 ? 's ' : ' ') + cs.join(', ') + ' — ' + cs.map(c => CUADRANTES[c].nombre.toLowerCase()).join('; ') : 'como tope en días flojos'}.${alternativaEn(familia(t)).length ? ` <b>También como opción:</b> cuadrante${alternativaEn(familia(t)).length > 1 ? 's' : ''} ${alternativaEn(familia(t)).join(', ')}.` : ''}${reglaSeries[t] || ''}</p>
+      <p class="entreno-cuando"><b>Cuándo:</b> ${cs.length ? 'cuadrante' + (cs.length > 1 ? 's ' : ' ') + cs.join(', ') + ' — ' + cs.map(c => CUADRANTES[c].nombre.toLowerCase()).join('; ') : 'como tope en días flojos'}.${alternativaEn(familia(t)).length ? ` <b>También como opción:</b> cuadrante${alternativaEn(familia(t)).length > 1 ? 's' : ''} ${alternativaEn(familia(t)).join(', ')}.` : ''}</p>
     </article>`;
-  }).join('') + TIPOS_FUERZA.map(t => {
+  }).join('') + `<article class="entreno tipo-caminar">
+      <div class="entreno-cabeza">
+        <span class="rec-icono">${icono('caminar')}</span>
+        <div><span class="entreno-nivel">Adaptativo · solo fase Base</span><h3>${ENTRENOS.caminar.titulo}</h3><span class="entreno-zona">${ENTRENOS.caminar.zona}</span></div>
+      </div>
+      <p class="entreno-objetivo">${ENTRENOS.caminar.objetivo}</p>
+      <p class="entreno-detalle">${ENTRENOS.caminar.detalle}</p>
+      <p class="entreno-cuando"><b>Beneficios:</b> base aeróbica con muy poca fatiga, más uso de las grasas como energía, huesos y tendones más fuertes (la bici no tiene impacto), trabajo de la musculatura que el pedaleo apenas usa, mejor recuperación y menos estrés mental.</p>
+      <p class="entreno-cuando"><b>Cuándo:</b> solo en fase Base, como opción en los días de recuperación o de fondo. Ritmo cómodo, en el que puedas hablar; si hay cuestas, sin ahogarte.</p>
+      <p class="entreno-cuando"><b>Carga:</b> minutos × dureza (1–10) que valoras unos 30 min después de acabar, igual que en la bici.</p>
+    </article>` + TIPOS_FUERZA.map(t => {
     const e = ENTRENOS[t];
     return `<article class="entreno tipo-${t}">
       <div class="entreno-cabeza">
@@ -1145,6 +1198,7 @@ function iniciar() {
   cargarDia(inputFecha.value);
   pintarAvisoCopia();
   pintarEstadoHoy();
+  pintarAlias();
   pintarNube();
   if (nubeConfigurada()) {
     sincronizarYAvisar();

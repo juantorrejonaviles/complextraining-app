@@ -75,7 +75,8 @@ async function pintarCuenta(mensaje = '') {
 
   if (usuario) {
     caja.innerHTML = `
-      <p class="nube-estado ok"><span class="punto"></span>Has entrado como ${escapar(usuario.email)}</p>
+      <p class="nube-estado ok"><span class="punto"></span>${perfilDe(usuario).alias ? `Hola, ${escapar(perfilDe(usuario).alias)}` : `Has entrado como ${escapar(usuario.email)}`}</p>
+      ${perfilCompleto(perfilDe(usuario)) ? '' : '<p class="pequeno">Te faltan datos del perfil: complétalos en la app, en Histórico → Cuenta en la nube → Mi perfil.</p>'}
       ${mensaje ? `<p class="aviso-ok">${escapar(mensaje)}</p>` : ''}
       <div class="botones-fila">
         <a class="boton-secundario boton-enlace" href="app.html"><span data-icono="hoy"></span>Abrir la app</a>
@@ -127,7 +128,8 @@ async function pintarCuenta(mensaje = '') {
       : 'Entra para tener tus días en todos tus dispositivos.'}</p>
     ${mensaje ? `<p class="aviso-ok">${escapar(mensaje)}</p>` : ''}
     <form id="form-cuenta" class="nube-form">
-      <label class="campo"><span>Email</span><input type="email" id="cuenta-email" autocomplete="username" required></label>
+      ${crear ? camposPerfilHtml('alta') : ''}
+      <label class="campo"><span>${crear ? 'Correo electrónico' : 'Email'}</span><input type="email" id="cuenta-email" autocomplete="username" required></label>
       <label class="campo"><span>Contraseña${crear ? ' <em>mínimo 8 caracteres</em>' : ''}</span><input type="password" id="cuenta-pass" autocomplete="${crear ? 'new-password' : 'current-password'}" minlength="${crear ? 8 : 1}" required></label>
       ${crear ? `
         <label class="campo"><span>Repite la contraseña</span><input type="password" id="cuenta-pass2" autocomplete="new-password" minlength="8" required></label>
@@ -152,6 +154,10 @@ async function pintarCuenta(mensaje = '') {
     const email = $('#cuenta-email').value.trim();
     const pass = $('#cuenta-pass').value;
     error.hidden = true;
+    let perfil = null;
+    if (crear) {
+      try { perfil = leerCamposPerfil('alta'); } catch (err) { error.textContent = err.message; error.hidden = false; return; }
+    }
     if (crear && pass !== $('#cuenta-pass2').value) {
       error.textContent = 'Las dos contraseñas no coinciden.';
       error.hidden = false;
@@ -161,7 +167,7 @@ async function pintarCuenta(mensaje = '') {
     boton.textContent = crear ? 'Creando…' : 'Entrando…';
     try {
       if (crear) {
-        const pendiente = await crearCuentaNube(email, pass);
+        const pendiente = await crearCuentaNube(email, pass, perfil);
         modoCuenta = 'entrar';
         pintarCuenta(pendiente
           ? 'Te hemos enviado un correo. Abre el enlace para confirmar tu cuenta y después entra aquí.'

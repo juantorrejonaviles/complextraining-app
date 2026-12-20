@@ -15,7 +15,8 @@ const NUBE_CLAVES = {
   fase: 'conplex.fase.v1',
   ajustesActualizado: 'conplex.ajustesActualizado.v1',
   ultimaSync: 'conplex.ultimaSync.v1',
-  dueno: 'conplex.dueno.v1'                  // cuenta a la que pertenecen los datos de este dispositivo
+  dueno: 'conplex.dueno.v1',                 // cuenta a la que pertenecen los datos de este dispositivo
+  alias: 'conplex.alias.v1'                  // alias de la cuenta, para la cabecera
 };
 const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'fase'];
 const HORA_ANTIGUA = '2000-01-01T00:00:00.000Z'; // registros de antes de existir la nube
@@ -46,11 +47,80 @@ async function entrarNube(email, contrasena) {
 }
 
 /* Crea una cuenta nueva. Devuelve true si falta confirmar el email. */
-async function crearCuentaNube(email, contrasena) {
+async function crearCuentaNube(email, contrasena, perfil = {}) {
   const destino = new URL('index.html', location.href).href;
-  const { data, error } = await clienteNube().auth.signUp({ email, password: contrasena, options: { emailRedirectTo: destino } });
+  const { data, error } = await clienteNube().auth.signUp({ email, password: contrasena, options: { emailRedirectTo: destino, data: perfil } });
   if (error) throw new Error(traducirError(error));
   return !data.session;
+}
+
+/* ---------- Perfil (nombre, fecha de nacimiento, código postal, nacionalidad y alias) ----------
+ * Se guarda con la cuenta (datos del usuario en Supabase). Solo lo ve la propia persona. */
+
+const CAMPOS_PERFIL = ['nombre', 'alias', 'fecha_nacimiento', 'codigo_postal', 'nacionalidad'];
+const PAISES = ['España', 'Andorra', 'Argentina', 'Bolivia', 'Brasil', 'Chile', 'Colombia', 'Costa Rica', 'Cuba', 'Ecuador',
+  'El Salvador', 'Guatemala', 'Honduras', 'México', 'Nicaragua', 'Panamá', 'Paraguay', 'Perú', 'Puerto Rico',
+  'República Dominicana', 'Uruguay', 'Venezuela', 'Alemania', 'Bélgica', 'Estados Unidos', 'Francia', 'Irlanda',
+  'Italia', 'Marruecos', 'Países Bajos', 'Polonia', 'Portugal', 'Reino Unido', 'Rumanía', 'Suiza', 'Ucrania'];
+
+function perfilDe(usuario) {
+  const m = usuario?.user_metadata || {};
+  return Object.fromEntries(CAMPOS_PERFIL.map(k => [k, typeof m[k] === 'string' ? m[k] : '']));
+}
+const perfilCompleto = p => CAMPOS_PERFIL.every(k => p[k]);
+
+function edadEn(fechaNacimiento) {
+  const [a, m, d] = fechaNacimiento.split('-').map(Number);
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - a;
+  if (hoy.getMonth() + 1 < m || (hoy.getMonth() + 1 === m && hoy.getDate() < d)) edad--;
+  return edad;
+}
+
+/* Comprueba el perfil y lo devuelve limpio; lanza un error con el motivo si algo falla. */
+function validarPerfil(p) {
+  const limpio = Object.fromEntries(CAMPOS_PERFIL.map(k => [k, String(p[k] || '').trim().replace(/\s+/g, ' ')]));
+  if (limpio.nombre.length < 2 || limpio.nombre.length > 60) throw new Error('Escribe tu nombre (entre 2 y 60 letras).');
+  if (!/^[\p{L}\p{N} ._-]{2,20}$/u.test(limpio.alias)) throw new Error('El alias debe tener entre 2 y 20 caracteres: letras, números, espacios, punto, guion o guion bajo.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(limpio.fecha_nacimiento)) throw new Error('Indica tu fecha de nacimiento.');
+  const edad = edadEn(limpio.fecha_nacimiento);
+  if (edad < 14) throw new Error('Para crear una cuenta tienes que tener al menos 14 años.');
+  if (edad > 110) throw new Error('Revisa la fecha de nacimiento.');
+  if (!/^[A-Za-z0-9 -]{3,10}$/.test(limpio.codigo_postal)) throw new Error('Revisa el código postal (de 3 a 10 caracteres).');
+  limpio.codigo_postal = limpio.codigo_postal.toUpperCase();
+  if (limpio.nacionalidad.length < 2 || limpio.nacionalidad.length > 40) throw new Error('Indica tu nacionalidad.');
+  return limpio;
+}
+
+/* Los campos del perfil para un formulario. prefijo distingue los id de cada formulario. */
+function camposPerfilHtml(prefijo, p = {}) {
+  const esc = t => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const max = new Date().toLocaleDateString('sv-SE');
+  return `
+    <label class="campo"><span>Nombre</span><input type="text" id="${prefijo}-nombre" autocomplete="name" maxlength="60" required value="${esc(p.nombre)}"></label>
+    <label class="campo"><span>Alias <em>es el nombre que verás en la cabecera de la app</em></span><input type="text" id="${prefijo}-alias" autocomplete="nickname" maxlength="20" required value="${esc(p.alias)}"></label>
+    <label class="campo"><span>Fecha de nacimiento</span><input type="date" id="${prefijo}-fecha_nacimiento" autocomplete="bday" max="${max}" required value="${esc(p.fecha_nacimiento)}"></label>
+    <label class="campo"><span>Código postal</span><input type="text" id="${prefijo}-codigo_postal" autocomplete="postal-code" inputmode="text" maxlength="10" required value="${esc(p.codigo_postal)}"></label>
+    <label class="campo"><span>Nacionalidad</span><input type="text" id="${prefijo}-nacionalidad" list="lista-paises" autocomplete="country-name" maxlength="40" required value="${esc(p.nacionalidad)}"></label>
+    <datalist id="lista-paises">${PAISES.map(x => `<option value="${x}">`).join('')}</datalist>`;
+}
+
+function leerCamposPerfil(prefijo) {
+  return validarPerfil(Object.fromEntries(CAMPOS_PERFIL.map(k => [k, document.getElementById(`${prefijo}-${k}`)?.value || ''])));
+}
+
+async function guardarPerfilNube(perfil) {
+  const { data, error } = await clienteNube().auth.updateUser({ data: perfil });
+  if (error) throw new Error(traducirError(error));
+  recordarAlias(data.user);
+  return data.user;
+}
+
+/* Guarda el alias en el dispositivo para pintar la cabecera también sin conexión. */
+function recordarAlias(usuario) {
+  const alias = perfilDe(usuario).alias;
+  if (alias) localStorage.setItem(NUBE_CLAVES.alias, alias);
+  else localStorage.removeItem(NUBE_CLAVES.alias);
 }
 
 /* Manda un correo con un enlace para poner una contraseña nueva. */
@@ -72,6 +142,7 @@ async function borrarCuentaNube() {
   if (error) throw new Error(traducirError(error));
   await c.auth.signOut({ scope: 'local' });
   localStorage.removeItem(NUBE_CLAVES.ultimaSync);
+  localStorage.removeItem(NUBE_CLAVES.alias);
 }
 
 /* Borra del dispositivo los días y ajustes de la cuenta (no toca la nube ni el tema). */
@@ -89,6 +160,7 @@ async function salirNube({ borrarLocal = false } = {}) {
     await c.auth.signOut();
   }
   localStorage.removeItem(NUBE_CLAVES.ultimaSync);
+  localStorage.removeItem(NUBE_CLAVES.alias);
   if (borrarLocal) borrarDatosLocales();
 }
 

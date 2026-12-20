@@ -187,7 +187,7 @@ main {
 
 .fila-fecha { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .etiqueta-fecha .ico { width: 38px; height: 38px; padding: 8px; border-radius: 12px; color: #fff; background: var(--degradado-acento); }
-input[type="date"], input[type="time"], input[type="number"], input[type="email"], input[type="password"], .con-ojo input, textarea {
+input[type="date"], input[type="time"], input[type="number"], input[type="email"], input[type="text"], input[type="password"], .con-ojo input, textarea {
   background: var(--superficie-2);
   color: var(--texto);
   border: 1px solid var(--borde-fuerte);
@@ -363,8 +363,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .tipo-fondo        { --tipo: var(--ok); }
 .tipo-tempo        { --tipo: var(--ambar); }
 .tipo-series       { --tipo: var(--peligro); }
-.tipo-series_int   { --tipo: var(--peligro); }
-.tipo-series_ext   { --tipo: #db2777; }
+.tipo-caminar      { --tipo: #65a30d; }
 .tipo-fuerza_sup   { --tipo: #7c3aed; }
 .tipo-fuerza_inf   { --tipo: #0d9488; }
 .rec-cabeza { display: flex; align-items: center; gap: 14px; }
@@ -821,7 +820,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .pie b { color: var(--suave); }
 .fuerza-rec { --tipo: #0d9488; }
 .entreno-nivel:not(:has(i)) { letter-spacing: 0.06em; text-transform: uppercase; font-weight: 800; font-size: 0.62rem; }
-.fase-rec.tipo-series_int, .fase-rec.tipo-series_ext { color: var(--texto-2); }
 
 /* ---------- Cuenta en la nube ---------- */
 .nube-form .campo input { width: 100%; }
@@ -847,3 +845,15 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .enlace-peligro { color: var(--peligro-texto); }
 .nube-enlaces { margin: 12px 0 0; }
 .nube-enlaces a { color: var(--acento-osc); font-weight: 700; }
+
+/* Alias en la cabecera y perfil */
+.alias-cabecera { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; max-width: 45%; padding: 6px 12px 6px 8px; border-radius: 999px; background: var(--acento-suave); border: 1px solid var(--acento-borde); color: var(--acento-osc); font-weight: 800; font-size: 0.92rem; }
+.alias-cabecera span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alias-cabecera .ico { width: 18px; height: 18px; flex: none; }
+.alias-cabecera:not([hidden]) ~ .boton-tema { margin-left: 0; }
+.perfil { margin: 14px 0 4px; border-top: 1px solid var(--borde); padding-top: 12px; }
+.perfil summary { cursor: pointer; font-weight: 800; display: flex; align-items: center; gap: 8px; color: var(--texto); }
+.perfil summary .ico { width: 18px; height: 18px; color: var(--acento-osc); }
+.perfil-falta { color: var(--peligro-texto); font-weight: 700; }
+.perfil .boton-secundario { margin-top: 18px; width: 100%; }
+.perfil-ok { color: var(--ok); font-weight: 700; }

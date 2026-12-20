@@ -30,15 +30,18 @@ const TRAZOS = {
   sol:          '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   luna:         '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/>',
   auto:         '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
-  series_ext:   '<path d="M2.5 12h3l2.5-6 4 12 3-9 2 3h4.5"/>',
-  series_int:   '<path d="M13.5 2.5 4.5 14h7l-1 7.5 9-11.5h-7z"/>',
-  fuerza_sup:   '<path d="M8 12h8"/><rect x="4.5" y="5.5" width="3.5" height="13" rx="1.2"/><rect x="16" y="5.5" width="3.5" height="13" rx="1.2"/><path d="M2.2 9v6M21.8 9v6"/>',
-  fuerza_inf:   '<path d="M12 4.5a1.8 1.8 0 1 0 0 .01"/><path d="M2.5 8.5h19"/><path d="M4.5 6v5M19.5 6v5"/><path d="M9 8.5 8 13l3 2.5-1 5M15 8.5l1 4.5-3 2.5 1 5"/>',
+  // tren superior: tronco y brazos sacando músculo
+  fuerza_sup:   '<circle cx="12" cy="4.6" r="2.1"/><path d="M8 9h8l-1.8 11h-4.4z"/><path d="M8 9.3 4.6 12.6 4.4 7.6"/><path d="M16 9.3l3.4 3.3.2-5"/><path d="M10 13.5h4"/>',
+  // tren inferior: cadera y las dos piernas
+  fuerza_inf:   '<path d="M6.8 3.5h10.4"/><path d="M6.8 3.5 6.3 11l1.4 8.5H5"/><path d="M11.3 6.5 10.4 11l.6 8.5"/><path d="M17.2 3.5l.5 7.5-1.4 8.5H19"/><path d="M12.7 6.5l.9 4.5-.6 8.5"/><path d="M11.3 6.5h1.4"/>',
+  // caminar: persona andando
+  caminar:      '<circle cx="13.5" cy="4" r="1.9"/><path d="M13 7.6 11.2 13.5"/><path d="M11.2 13.5 8.6 20.5"/><path d="M11.2 13.5l3.1 2.9.9 4.1"/><path d="M12.6 9 9.3 11.2 8.6 13.8"/><path d="M12.6 9l2.4 2.9 2.6.6"/>',
   capas:        '<path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16 9 4.5 9-4.5"/>',
   reloj:        '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   compartir:    '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   ojo:          '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   ojo_no:       '<path d="M2.5 12s3.5-6.5 9.5-6.5c2 0 3.7.7 5.1 1.7M21.5 12s-3.5 6.5-9.5 6.5c-2 0-3.7-.7-5.1-1.7"/><path d="M9.9 14.1a3 3 0 0 1 4.2-4.2M4 20 20 4"/>',
+  cuenta:       '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6"/>',
   nube:         '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18.5z"/><path d="M9.5 14l2 2 3.5-4"/>',
   grafica:      '<path d="M4 4.5v15h16"/><rect x="7" y="11" width="2.6" height="5.5" rx=".8"/><rect x="11.7" y="7.5" width="2.6" height="9" rx=".8"/><rect x="16.4" y="9.5" width="2.6" height="7" rx=".8"/>'
 };

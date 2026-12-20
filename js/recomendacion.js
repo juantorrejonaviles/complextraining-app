@@ -79,44 +79,27 @@ const ENTRENOS = {
     detalle: 'Sentadilla, peso muerto, zancadas, prensa… Deja las piernas cargadas: al día siguiente la app no te propone tempo ni series como entreno principal.'
   },
   series: {
-    titulo: 'Series de intensidad',
-    zona: 'Zona 5 · intervalos cortos',
-    objetivo: 'Subir tu potencia máxima y la capacidad de cambiar de ritmo.',
-    detalle: 'Dos variantes: extensivas (intervalos largos de VO2máx) e intensivas (cortos y explosivos).'
-  },
-  series_ext: {
-    titulo: 'Series extensivas',
+    titulo: 'Series VO2max',
     zona: 'Zona 5 · intervalos de 3–6 min',
-    objetivo: 'Subir tu VO2máx y tu capacidad de aguantar esfuerzos duros y largos.',
-    detalle: 'Más volumen a algo menos de intensidad: por ejemplo 4–6 × 4 min en zona 5 con 3–4 min suaves entre ellas. La recuperación es incompleta.'
+    objetivo: 'Subir tu VO2máx: tu techo aeróbico y la capacidad de aguantar esfuerzos duros.',
+    detalle: 'Por ejemplo 4–6 × 4 min en zona 5 con 3–4 min suaves entre ellas. La recuperación entre series es incompleta.'
   },
-  series_int: {
-    titulo: 'Series intensivas',
-    zona: 'Zona 6–7 · esfuerzos de 15 s a 1 min',
-    objetivo: 'Afilar la potencia anaeróbica y la chispa para ataques, cambios de ritmo y sprints.',
-    detalle: 'Poco volumen y máxima intensidad: por ejemplo 2 bloques de 6 × 30 s muy fuertes con recuperación completa (2–5 min). Necesitas llegar fresco.'
+  caminar: {
+    titulo: 'Caminar',
+    zona: 'Suave · salida al campo de 1 a 3 h',
+    objetivo: 'Sumar horas de base aeróbica sin carga para las piernas ni para la espalda.',
+    detalle: 'Una salida a pie por el campo o la montaña de 1 a 3 horas, a ritmo cómodo en el que puedas hablar. Es un entreno adaptativo: mejora la base aeróbica y la quema de grasas, fortalece huesos, tendones y la musculatura que la bici apenas trabaja, ayuda a recuperar y despeja la cabeza. Solo se propone en fase Base.'
   }
 };
 
-/* Familia del entreno hecho: las dos variantes de series cuentan como series. */
+/* Familia del entreno hecho: las antiguas variantes de series cuentan como series. */
 const familia = t => (t === 'series_ext' || t === 'series_int') ? 'series' : t;
 
 /*
- * VARIANTE DE SERIES (aprobada por Juan, 17-12-2026)
- * Intensivas: cerca de competir (fase Competición o cuadrante 3, tapering) y solo
- * si te levantas Bien o A tope. En cualquier otro caso, extensivas.
+ * CAMINAR (pedido por Juan, 20-12-2026): entreno adaptativo, solo en fase Base.
+ * Se ofrece como alternativa en los días suaves o de fondo, nunca como principal.
  */
-function varianteSeries(hoy, cuadrante, fase) {
-  const fresco = ['bien', 'a_tope'].includes(hoy.predisposicion);
-  if ((fase === 'competicion' || cuadrante === 3) && fresco) {
-    return { tipo: 'series_int', motivo: fase === 'competicion'
-      ? 'Series intensivas: en fase Competición toca afilar la chispa con esfuerzos cortos y explosivos.'
-      : 'Series intensivas: estás en forma y fresco (cuadrante 3), buen día para esfuerzos cortos y explosivos.' };
-  }
-  return { tipo: 'series_ext', motivo: !fresco
-    ? 'Series extensivas: hoy te levantas normal, así que mejor intervalos largos sin llegar al máximo.'
-    : `Series extensivas: ${fase === 'base' ? 'en fase Base' : fase === 'especifica' ? 'en fase Específica' : 'para construir'} lo que más rinde es el trabajo de VO2máx.` };
-}
+const DIAS_CAMINAR = ['recuperacion', 'fondo'];
 
 const ORDEN_INTENSIDAD = ['descanso', 'recuperacion', 'fondo', 'tempo', 'series'];
 
@@ -322,18 +305,11 @@ function recomendar(hoy, historial, metricas, opciones = {}) {
     aviso += (aviso ? ' ' : '') + `Con ${diasRegistrados} día${diasRegistrados === 1 ? '' : 's'} de datos el cuadrante es orientativo.`;
   }
 
-  // Concreta la variante de series (intensivas o extensivas).
-  let motivoSeries = '';
-  if (!opciones.datosAntiguos && (tipo === 'series' || alternativas.includes('series'))) {
-    const v = varianteSeries(hoy, cuadrante, opciones.fase);
-    const otra = v.tipo === 'series_int' ? 'series_ext' : 'series_int';
-    if (tipo === 'series') {
-      tipo = v.tipo;
-      motivoSeries = v.motivo;
-      alternativas = [...alternativas, otra];
-    }
-    alternativas = alternativas.map(t => t === 'series' ? v.tipo : t);
+  // En fase Base, los días suaves o de fondo también vale salir a caminar.
+  if (opciones.fase === 'base' && DIAS_CAMINAR.includes(tipo) && !alternativas.includes('caminar')) {
+    alternativas = [...alternativas, 'caminar'];
   }
+  const motivoSeries = '';
   const fuerza = opciones.datosAntiguos ? null : recomendarFuerza(hoy, historial, familia(tipo), cuadrante, opciones.fase, opciones.diasCompeticion);
 
   return {

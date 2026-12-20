@@ -6,13 +6,13 @@ const CLAVE_PERIODO = 'conplex.periodoAnalisis.v1';
 
 const NOMBRE_TIPO = {
   descanso: 'Descanso', recuperacion: 'Recuperación', fondo: 'Fondo', tempo: 'Tempo',
-  series_ext: 'Series extensivas', series_int: 'Series intensivas', fuerza_sup: 'Fuerza superior', fuerza_inf: 'Fuerza inferior'
+  series: 'Series VO2max', caminar: 'Caminar', fuerza_sup: 'Fuerza superior', fuerza_inf: 'Fuerza inferior'
 };
-const TIPOS_CARGA = ['recuperacion', 'fondo', 'tempo', 'series_ext', 'series_int', 'fuerza_sup', 'fuerza_inf'];
+const TIPOS_CARGA = ['recuperacion', 'fondo', 'tempo', 'series', 'caminar', 'fuerza_sup', 'fuerza_inf'];
 // Orden y tonos comprobados para que los vecinos se distingan (también con daltonismo), en claro y en oscuro.
 const COLOR_TIPO = {
-  claro:  { recuperacion: '#00b894', fondo: '#257de0', tempo: '#f2a600', series_ext: '#ee7fac', series_int: '#008a17', fuerza_sup: '#6a4ce2', fuerza_inf: '#ec4647' },
-  oscuro: { recuperacion: '#00a888', fondo: '#338ced', tempo: '#d28e05', series_ext: '#e24d8b', series_int: '#0aac23', fuerza_sup: '#9887ef', fuerza_inf: '#eb6263' }
+  claro:  { recuperacion: '#00b894', fondo: '#257de0', tempo: '#f2a600', series: '#ee7fac', caminar: '#008a17', fuerza_sup: '#6a4ce2', fuerza_inf: '#ec4647' },
+  oscuro: { recuperacion: '#00a888', fondo: '#338ced', tempo: '#d28e05', series: '#e24d8b', caminar: '#0aac23', fuerza_sup: '#9887ef', fuerza_inf: '#eb6263' }
 };
 const COLOR_MEJORA = {
   claro:  { mejorando: '#257de0', estable: '#b3bac8', sin_mejora: '#ec4647' },
@@ -60,7 +60,7 @@ function ponerIconos(raiz = document) {
 function normalizar(r) {
   return {
     fecha: String(r.fecha).slice(0, 10), predisposicion: r.predisposicion, mejora: r.mejora,
-    sensaciones: r.sensaciones ?? null, nota: r.nota || '', hecho: r.hecho ?? null,
+    sensaciones: r.sensaciones ?? null, nota: r.nota || '', hecho: familiaDe(r.hecho ?? null),
     minutos: r.minutos ?? null, rpe: r.rpe ?? null, fase: r.fase ?? null
   };
 }
@@ -299,7 +299,7 @@ function pintarCarga(d) {
 
 function pintarFases(d) {
   const colores = COLOR_TIPO[paleta()];
-  const colorFamilia = { fondo: colores.fondo, tempo: colores.tempo, series: colores.series_ext };
+  const colorFamilia = { fondo: colores.fondo, tempo: colores.tempo, series: colores.series };
   let html = '';
   Object.entries(FASES).forEach(([clave, f]) => {
     const sesiones = d.enPeriodo.filter(r => r.fase === clave && CALIDAD.includes(familiaDe(r.hecho)));
