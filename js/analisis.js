@@ -23,7 +23,8 @@ const TEXTO_NIVEL = { 5: 'A tope', 4: 'Bien', 3: 'Normal', 2: 'Flojito', 1: 'Fat
 const TEXTO_MEJORA = { mejorando: 'Mejorando', estable: 'Estable', sin_mejora: 'Empeorando' };
 const familiaDe = t => (t === 'series_ext' || t === 'series_int') ? 'series' : t;
 
-const estado = { registros: [], origen: '', periodo: '90', usuario: null };
+const CLAVE_CAL_ANUAL = 'conplex.calendarioAnual.v1';
+const estado = { registros: [], origen: '', periodo: '90', usuario: null, anio: null, colorCal: 'readiness' };
 
 /* ---------- Utilidades ---------- */
 
@@ -137,7 +138,7 @@ function pintarTodo() {
   }
   $('#vacio').hidden = true;
   $('#panel').hidden = false;
-  document.querySelectorAll('.filtros button').forEach(b => b.setAttribute('aria-pressed', b.dataset.periodo === estado.periodo));
+  document.querySelectorAll('[data-periodo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.periodo === estado.periodo));
   const d = preparar();
   $('#origen').textContent = `${estado.origen === 'nube' ? 'Datos de tu cuenta' : 'Datos de este navegador (sin cuenta)'} · del ${fechaCorta(d.desde)} al ${fechaCorta(d.fin)} · ${d.enPeriodo.length} días apuntados`;
   pintarKpis(d);
@@ -149,6 +150,9 @@ function pintarTodo() {
   pintarFases(d);
   pintarTipos(d);
   pintarFuerza(d);
+  pintarCuadrantes(d);
+  pintarInforme(d);
+  pintarCalendarioAnual(d);
   pintarTabla(d);
 }
 
@@ -355,6 +359,195 @@ function pintarFuerza(d) {
   });
 }
 
+/* ---------- Días en cada cuadrante ---------- */
+
+function cuadranteDe(dia) {
+  if (!dia.r || !dia.m || !dia.r.mejora) return null;
+  return calcularCuadrante(dia.r.mejora, nivelReadiness(dia.m.diferencia));
+}
+
+function contarCuadrantes(d) {
+  const cuenta = Object.fromEntries(Object.keys(CUADRANTES).map(c => [c, 0]));
+  d.dias.forEach(x => { const c = cuadranteDe(x); if (c) cuenta[c]++; });
+  return cuenta;
+}
+
+function pintarCuadrantes(d) {
+  const cuenta = contarCuadrantes(d);
+  const total = Object.values(cuenta).reduce((a, b) => a + b, 0);
+  const cont = $('#g-cuadrantes');
+  if (!total) { cont.innerHTML = '<p class="vacio">Sin datos en este periodo.</p>'; return; }
+  const max = Math.max(...Object.values(cuenta));
+  const filas = [['mejorando', 'Mejorando'], ['estable', 'Estable'], ['sin_mejora', 'Empeorando']];
+  const celda = c => {
+    const n = cuenta[c];
+    const peso = n ? 12 + Math.round(78 * n / max) : 0; // de claro a oscuro, un solo tono
+    const fuerte = peso > 50;
+    return `<div class="cq-celda${fuerte ? ' fuerte' : ''}${n ? '' : ' vacia'}" data-i="${c}" style="--peso:${peso}%">
+      <span class="cq-num">${c}</span><b class="cq-dias">${n}</b><span class="cq-pct">${n ? Math.round(100 * n / total) + ' %' : '–'}</span>
+      <small>${CUADRANTES[c].nombre}</small></div>`;
+  };
+  cont.innerHTML = `<div class="cuadrantes-matriz">
+      <span></span><span class="cq-col">Readiness bajo</span><span class="cq-col">Normal</span><span class="cq-col">Alto</span>
+      ${filas.map(([m, nombre]) => `<span class="cq-fila">${nombre}</span>` + ['bajo', 'normal', 'alto'].map(n => celda(calcularCuadrante(m, n))).join('')).join('')}
+    </div>
+    <p class="pequeno nota-cuadrantes">${total} días con datos. Lo ideal es pasar la mayor parte en el 2 (buena adaptación), con visitas al 3 y al 6 antes de competir o meter calidad.</p>`;
+  ponerFicha(cont, c => {
+    const q = CUADRANTES[c], n = cuenta[c];
+    return `<b>Cuadrante ${c} · ${q.nombre}</b><span>${n} día${n === 1 ? '' : 's'} (${total ? Math.round(100 * n / total) : 0} %)</span>
+      <span>Entreno principal: ${ENTRENOS[q.entreno].titulo}</span><span class="ficha-suave">${q.consejo}</span>`;
+  });
+}
+
+/* ---------- Calendario del año ---------- */
+
+function pintarCalendarioAnual(d) {
+  const anios = [...new Set(d.asc.map(r => r.fecha.slice(0, 4)))].sort();
+  const hoy = hoyISO();
+  if (!estado.anio || !anios.includes(estado.anio)) estado.anio = d.fin.slice(0, 4);
+  if (!anios.includes(estado.anio)) estado.anio = anios.at(-1) || hoy.slice(0, 4);
+  const anio = estado.anio;
+  $('#anio-texto').textContent = anio;
+  $('#anio-menos').disabled = !anios.some(a => a < anio);
+  $('#anio-mas').disabled = !anios.some(a => a > anio);
+  document.querySelectorAll('[data-cal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cal === estado.colorCal));
+
+  const porFecha = new Map(d.asc.map(r => [r.fecha, r]));
+  const colores = COLOR_TIPO[paleta()];
+  const colorDe = r => {
+    if (!r) return null;
+    if (estado.colorCal === 'readiness') return COLOR_NIVEL[VALOR_PREDISPOSICION[r.predisposicion]];
+    if (!r.hecho) return null;
+    return r.hecho === 'descanso' ? 'var(--tenue)' : colores[r.hecho] || null;
+  };
+  const inicio = `${anio}-01-01`, fin = `${anio}-12-31`;
+  const primerLunes = lunesDe(inicio);
+  const columnas = Math.round((new Date(lunesDe(fin) + 'T12:00:00Z') - new Date(primerLunes + 'T12:00:00Z')) / 864e5 / 7) + 1;
+  const meses = [];
+  let celdas = '';
+  for (let w = 0; w < columnas; w++) {
+    for (let dia = 0; dia < 7; dia++) {
+      const f = sumarDias(primerLunes, w * 7 + dia);
+      if (f < inicio || f > fin) { celdas += `<span class="ca-dia fuera" style="grid-column:${w + 2};grid-row:${dia + 2}"></span>`; continue; }
+      if (f.endsWith('-01')) meses.push([w, Number(f.slice(5, 7))]);
+      const r = porFecha.get(f);
+      const color = colorDe(r);
+      celdas += `<span class="ca-dia${r ? ' con-dato' : ''}${f > hoy ? ' futuro' : ''}" data-i="${f}" style="grid-column:${w + 2};grid-row:${dia + 2}${color ? `;--c:${color}` : ''}"></span>`;
+    }
+  }
+  const nombresMes = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const cabMeses = meses.map(([w, m]) => `<span class="ca-mes" style="grid-column:${w + 2} / span 4">${nombresMes[m - 1]}</span>`).join('');
+  const cabDias = ['L', '', 'X', '', 'V', '', 'D'].map((t, i) => `<span class="ca-sem" style="grid-row:${i + 2}">${t}</span>`).join('');
+
+  const delAnio = d.asc.filter(r => r.fecha.startsWith(anio));
+  const entrenos = delAnio.filter(r => r.hecho && r.hecho !== 'descanso');
+  const horas = entrenos.reduce((s, r) => s + (r.minutos || 0), 0) / 60;
+  $('#cal-anual-resumen').textContent = delAnio.length
+    ? `${delAnio.length} días apuntados en ${anio} · ${entrenos.length} entrenos · ${fmt(horas, 1)} h. El calendario muestra el año entero, sin importar el periodo elegido arriba.`
+    : `No hay días apuntados en ${anio}.`;
+
+  let leyenda;
+  if (estado.colorCal === 'readiness') {
+    leyenda = [5, 4, 3, 2, 1].map(n => `<span><i style="background:${COLOR_NIVEL[n]}"></i>${TEXTO_NIVEL[n]}</span>`).join('');
+  } else {
+    const usados = TIPOS_CARGA.filter(t => delAnio.some(r => r.hecho === t));
+    leyenda = usados.map(t => `<span><i style="background:${colores[t]}"></i>${NOMBRE_TIPO[t]}</span>`).join('') +
+      (delAnio.some(r => r.hecho === 'descanso') ? `<span><i style="background:var(--tenue)"></i>Descanso</span>` : '') +
+      '<span><i class="ca-sin"></i>Sin entreno apuntado</span>';
+  }
+  const cont = $('#g-calendario');
+  cont.innerHTML = `<div class="ca-scroll"><div class="cal-anual" style="grid-template-columns: 18px repeat(${columnas}, minmax(9px, 1fr))">${cabMeses}${cabDias}${celdas}</div></div>
+    <div class="leyenda">${leyenda}</div>`;
+  ponerFicha(cont, f => {
+    const r = porFecha.get(f);
+    if (!r) return `<b>${fechaLarga(f)}</b><span class="ficha-suave">${f > hoy ? 'Aún no ha llegado' : 'Sin registro'}</span>`;
+    return fichaDia({ fecha: f, r, m: d.metricas.get(f) || null, fase: r.fase || null });
+  });
+}
+
+/* ---------- Informe de la temporada ---------- */
+
+function aliasUsuario() {
+  return estado.usuario?.user_metadata?.alias || localStorage.getItem('conplex.alias.v1') || '';
+}
+
+function pintarInforme(d) {
+  const r = d.enPeriodo;
+  const entrenos = r.filter(x => x.hecho && x.hecho !== 'descanso');
+  const minutos = entrenos.reduce((s, x) => s + (x.minutos || 0), 0);
+  const cargaTotal = r.reduce((s, x) => s + carga(x), 0);
+  const mediaReadiness = r.length ? r.reduce((s, x) => s + VALOR_PREDISPOSICION[x.predisposicion], 0) / r.length : null;
+  const conSens = r.filter(x => x.sensaciones);
+  const mediaSens = conSens.length ? conSens.reduce((s, x) => s + x.sensaciones, 0) / conSens.length : null;
+
+  // racha más larga de días seguidos apuntando
+  let racha = 0, mejorRacha = 0, anterior = null;
+  r.forEach(x => { racha = anterior && sumarDias(anterior, 1) === x.fecha ? racha + 1 : 1; mejorRacha = Math.max(mejorRacha, racha); anterior = x.fecha; });
+
+  const semanaTop = [...d.semanas].sort((a, b) => b.cargaTotal - a.cargaTotal)[0];
+  const cuenta = contarCuadrantes(d);
+  const totalCq = Object.values(cuenta).reduce((a, b) => a + b, 0);
+  const [cqTop, cqN] = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0] || [];
+  const mej = r.filter(x => x.mejora === 'mejorando').length;
+  const empeora = r.filter(x => x.mejora === 'sin_mejora').length;
+
+  const fases = ['base', 'especifica', 'competicion'].map(f => {
+    const dias = d.dias.filter(x => x.fase === f).length;
+    const ses = entrenos.filter(x => x.fase === f);
+    return { f, dias, ses: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60 };
+  }).filter(x => x.dias || x.ses);
+
+  const tipos = TIPOS_CARGA.map(t => {
+    const ses = r.filter(x => x.hecho === t);
+    return { t, n: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60, carga: ses.reduce((s, x) => s + carga(x), 0) };
+  }).filter(x => x.n);
+  const descansos = r.filter(x => x.hecho === 'descanso').length;
+
+  const dato = (t, v) => `<div class="inf-dato"><span>${t}</span><b>${v}</b></div>`;
+  $('#informe').innerHTML = `<div class="inf-col">
+    <div class="inf-datos">
+      ${dato('Periodo', `${fechaCorta(d.desde)} – ${fechaCorta(d.fin)}`)}
+      ${dato('Días apuntados', `${r.length} de ${d.dias.length}`)}
+      ${dato('Entrenos', `${entrenos.length} · ${fmt(minutos / 60, 1)} h`)}
+      ${dato('Carga total', fmt(cargaTotal, 0))}
+      ${dato('Readiness medio', mediaReadiness ? `${fmt(mediaReadiness, 1)} / 5` : '–')}
+      ${dato('Sensaciones medias', mediaSens ? `${fmt(mediaSens, 1)} / 5` : '–')}
+      ${dato('Racha más larga', `${mejorRacha} día${mejorRacha === 1 ? '' : 's'}`)}
+      ${dato('Semana más cargada', semanaTop && semanaTop.cargaTotal ? `${fechaCorta(semanaTop.lunes)} · ${fmt(semanaTop.cargaTotal, 0)}` : '–')}
+    </div>
+    <ul class="inf-frases">
+      <li>Rendimiento: <b>${r.length ? Math.round(100 * mej / r.length) : 0} %</b> de los días mejorando y <b>${r.length ? Math.round(100 * empeora / r.length) : 0} %</b> empeorando.</li>
+      ${cqN ? `<li>Cuadrante más habitual: <b>${cqTop} · ${CUADRANTES[cqTop].nombre}</b> (${Math.round(100 * cqN / totalCq)} % de los días).</li>` : ''}
+    </ul></div><div class="inf-col">
+    ${fases.length ? `<table class="inf-tabla"><thead><tr><th>Fase</th><th>Días</th><th>Entrenos</th><th>Horas</th></tr></thead>
+      <tbody>${fases.map(x => `<tr><td>${NOMBRE_FASE[x.f]}</td><td>${x.dias}</td><td>${x.ses}</td><td>${fmt(x.horas, 1)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${tipos.length || descansos ? `<table class="inf-tabla"><thead><tr><th>Entreno</th><th>Sesiones</th><th>Horas</th><th>Carga</th></tr></thead>
+      <tbody>${tipos.map(x => `<tr><td><i class="punto" style="background:${COLOR_TIPO[paleta()][x.t]}"></i>${NOMBRE_TIPO[x.t]}</td><td>${x.n}</td><td>${fmt(x.horas, 1)}</td><td>${fmt(x.carga, 0)}</td></tr>`).join('')}
+      ${descansos ? `<tr><td><i class="punto" style="background:var(--tenue)"></i>Descanso</td><td>${descansos}</td><td>–</td><td>–</td></tr>` : ''}</tbody></table>` : ''}</div>`;
+
+  const alias = aliasUsuario();
+  $('#cabecera-informe').innerHTML = `<b>Informe de la temporada${alias ? ' · ' + escapar(alias) : ''}</b>
+    <span>Del ${fechaLarga(d.desde).toLowerCase()} al ${fechaLarga(d.fin).toLowerCase()} · generado el ${fechaCorta(hoyISO())} con ComplexTraining</span>`;
+}
+
+/* Para imprimir: tema claro (ahorra tinta y se lee mejor en papel) y gráficas repintadas al ancho del papel. */
+let temaAntesDeImprimir = null;
+function prepararImpresion() {
+  if (temaAntesDeImprimir !== null) return;
+  temaAntesDeImprimir = document.documentElement.dataset.tema || '';
+  document.documentElement.dataset.tema = 'claro';
+  document.body.classList.add('imprimiendo');
+  if (!$('#panel').hidden) pintarTodo();
+}
+function terminarImpresion() {
+  if (temaAntesDeImprimir === null) return;
+  if (temaAntesDeImprimir) document.documentElement.dataset.tema = temaAntesDeImprimir;
+  else delete document.documentElement.dataset.tema;
+  temaAntesDeImprimir = null;
+  document.body.classList.remove('imprimiendo');
+  if (!$('#panel').hidden) pintarTodo();
+}
+
 const COLUMNAS = [
   ['Fecha', r => r.fecha], ['Readiness', r => TEXTO_NIVEL[VALOR_PREDISPOSICION[r.predisposicion]]],
   ['Rendimiento', r => TEXTO_MEJORA[r.mejora] || ''], ['Sensaciones', r => r.sensaciones ?? ''],
@@ -441,12 +634,30 @@ async function iniciar() {
 
   const guardado = localStorage.getItem(CLAVE_PERIODO);
   if (['30', '90', '182', '365', 'todo'].includes(guardado)) estado.periodo = guardado;
-  document.querySelectorAll('.filtros button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-periodo]').forEach(b => b.addEventListener('click', () => {
     estado.periodo = b.dataset.periodo;
     localStorage.setItem(CLAVE_PERIODO, estado.periodo);
     pintarTodo();
   }));
   $('#exportar-csv').addEventListener('click', exportarCsv);
+  if (['readiness', 'entreno'].includes(localStorage.getItem(CLAVE_CAL_ANUAL))) estado.colorCal = localStorage.getItem(CLAVE_CAL_ANUAL);
+  document.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => {
+    estado.colorCal = b.dataset.cal;
+    localStorage.setItem(CLAVE_CAL_ANUAL, estado.colorCal);
+    pintarTodo();
+  }));
+  $('#anio-menos').innerHTML = icono('chevron', 'girado');
+  $('#anio-mas').innerHTML = icono('chevron');
+  const cambiarAnio = paso => {
+    const anios = [...new Set(estado.registros.map(r => r.fecha.slice(0, 4)))].sort();
+    const i = anios.indexOf(estado.anio) + paso;
+    if (anios[i]) { estado.anio = anios[i]; pintarTodo(); }
+  };
+  $('#anio-menos').addEventListener('click', () => cambiarAnio(-1));
+  $('#anio-mas').addEventListener('click', () => cambiarAnio(1));
+  $('#imprimir').addEventListener('click', () => { prepararImpresion(); setTimeout(() => { print(); terminarImpresion(); }, 100); });
+  addEventListener('beforeprint', prepararImpresion);
+  addEventListener('afterprint', terminarImpresion);
   $('#ver-local').addEventListener('click', () => verLocal('Estás viendo los datos de este navegador. <a class="enlace" href="analisis.html">Entrar en tu cuenta</a>'));
 
   ponerOjoContrasena($('#acceso-pass'));

@@ -93,3 +93,81 @@ main.ancho { max-width: 1240px; }
 #tabla td:last-child { white-space: normal; min-width: 220px; }
 #tabla th { position: sticky; top: 0; background: var(--superficie-2); font-weight: 800; }
 .pie-panel { margin-top: 20px; text-align: center; }
+
+/* ---------- Días en cada cuadrante ---------- */
+.cuadrantes-matriz { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 6px; align-items: stretch; }
+.cq-col { text-align: center; font-size: 0.76rem; font-weight: 700; color: var(--suave); padding-bottom: 2px; }
+.cq-fila { display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; font-size: 0.76rem; font-weight: 700; color: var(--suave); writing-mode: horizontal-tb; }
+.cq-celda {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 92px; padding: 10px 6px; border-radius: 12px; text-align: center; cursor: default;
+  background: color-mix(in srgb, var(--info) var(--peso), var(--tarjeta)); border: 1px solid var(--borde); color: var(--texto);
+}
+.cq-celda.vacia { background: var(--superficie-2); color: var(--tenue); }
+.cq-celda.fuerte { color: #fff; border-color: transparent; }
+.cq-num { position: absolute; top: 6px; left: 8px; font-size: 0.72rem; font-weight: 800; opacity: 0.75; }
+.cq-dias { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.cq-pct { font-size: 0.78rem; font-weight: 700; opacity: 0.85; }
+.cq-celda small { font-size: 0.7rem; line-height: 1.2; opacity: 0.9; }
+.nota-cuadrantes { margin: 12px 0 0; }
+@media (max-width: 520px) { .cq-celda small { display: none; } .cq-celda { min-height: 74px; } }
+
+/* ---------- Calendario del año ---------- */
+.cal-anual-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 6px; }
+.cal-anual-anio { display: flex; align-items: center; gap: 8px; }
+.cal-anual-anio b { font-size: 1.1rem; font-weight: 800; min-width: 3.2em; text-align: center; }
+.cal-anual-anio .boton-icono:disabled { opacity: 0.35; cursor: default; }
+.ca-scroll { overflow-x: auto; padding-bottom: 4px; }
+.cal-anual { display: grid; grid-template-rows: 16px repeat(7, auto); gap: 3px; min-width: 640px; }
+.ca-mes { grid-row: 1; font-size: 0.7rem; font-weight: 700; color: var(--suave); white-space: nowrap; }
+.ca-sem { grid-column: 1; font-size: 0.66rem; font-weight: 700; color: var(--tenue); line-height: 1; align-self: center; }
+.ca-dia { aspect-ratio: 1; border-radius: 3px; background: var(--pista); }
+.ca-dia[style*="--c"] { background: var(--c); }
+.ca-dia.fuera { background: transparent; }
+.ca-dia.futuro { background: transparent; outline: 1px dashed var(--borde); outline-offset: -1px; }
+.ca-dia.con-dato:hover { outline: 2px solid var(--texto); outline-offset: 1px; }
+.leyenda .ca-sin { background: var(--pista); }
+
+/* ---------- Informe ---------- */
+.informe #imprimir { margin-top: 16px; width: 100%; }
+.informe #imprimir .ico { width: 20px; height: 20px; }
+.inf-datos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.inf-dato { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--superficie-2); border: 1px solid var(--borde); }
+.inf-dato span { font-size: 0.74rem; font-weight: 700; color: var(--suave); }
+.inf-dato b { font-size: 1rem; font-weight: 800; }
+.inf-frases { margin: 14px 0 6px; padding-left: 18px; font-size: 0.88rem; line-height: 1.5; color: var(--texto-2); }
+.inf-tabla { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.84rem; }
+.inf-tabla th, .inf-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--borde); text-align: right; }
+.inf-tabla th:first-child, .inf-tabla td:first-child { text-align: left; }
+.inf-tabla th { font-weight: 800; color: var(--suave); font-size: 0.76rem; }
+.inf-tabla .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+.cabecera-informe { display: none; }
+
+/* ---------- Impresión / PDF ---------- */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cabecera, .filtros, .no-imprimir, .tabla-datos, #pie-cuenta, #acceso, .ficha-grafica { display: none !important; }
+  main.ancho { max-width: none; padding: 0; margin: 0; }
+  .cabecera-informe { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid #f97316; }
+  .cabecera-informe b { font-size: 1.3rem; }
+  .cabecera-informe span { font-size: 0.8rem; color: #556079; }
+  .barra-panel { margin: 0 0 8px; }
+  .titulo-panel { font-size: 1.1rem; }
+  .kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi, .tarjeta { box-shadow: none !important; break-inside: avoid; }
+  .kpi { padding: 10px; }
+  .kpi-valor { font-size: 1.2rem; }
+  .rejilla-tarjetas { grid-template-columns: 1fr; gap: 10px; }
+  .rejilla-tarjetas .informe { order: -1; }
+  .tarjeta { padding: 14px 16px; }
+  .ca-scroll { overflow: visible; }
+  .cal-anual { min-width: 0; }
+}
+
+#informe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; }
+#informe .inf-tabla:first-child { margin-top: 0; }
+.informe #imprimir { max-width: 360px; }
+@media (max-width: 860px) { #informe { grid-template-columns: 1fr; } .informe #imprimir { max-width: none; } }
+@media print { #informe { grid-template-columns: 1fr 1fr; } .rejilla-tarjetas .informe { order: -1; } }

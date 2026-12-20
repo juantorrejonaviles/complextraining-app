@@ -7,8 +7,8 @@
   <meta name="description" content="Análisis de tu forma y tu entrenamiento">
   <title>ComplexTraining · Análisis</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilos.css?v=34">
-  <link rel="stylesheet" href="css/analisis.css?v=34">
+  <link rel="stylesheet" href="css/estilos.css?v=35">
+  <link rel="stylesheet" href="css/analisis.css?v=35">
 </head>
 <body class="pagina-analisis">
   <header class="cabecera">
@@ -36,6 +36,7 @@
 
     <!-- Panel -->
     <section id="panel" hidden>
+      <div class="cabecera-informe" id="cabecera-informe"></div>
       <div class="barra-panel">
         <div>
           <h2 class="titulo-panel">Tu temporada</h2>
@@ -95,10 +96,41 @@
           <div id="g-tipos"></div>
         </article>
 
-        <article class="tarjeta ancha">
+        <article class="tarjeta">
           <div class="titulo-tarjeta"><span data-icono="fuerza_sup"></span><h2>Fuerza por semana</h2></div>
           <p class="pequeno">Sesiones de fuerza superior e inferior. La raya es lo que recomienda la app según la fase (Base 2, Específica 1, Competición 1).</p>
           <div id="g-fuerza" class="grafica-contenedor"></div>
+        </article>
+
+        <article class="tarjeta">
+          <div class="titulo-tarjeta"><span data-icono="capas"></span><h2>Días en cada cuadrante</h2></div>
+          <p class="pequeno">En qué casilla de la matriz has estado cada día del periodo: tu rendimiento (filas) frente a cómo te levantas comparado con tu normal (columnas). Cuanto más oscura, más días.</p>
+          <div id="g-cuadrantes"></div>
+        </article>
+
+
+        <article class="tarjeta ancha">
+          <div class="titulo-tarjeta"><span data-icono="hoy"></span><h2>Calendario del año</h2></div>
+          <div class="cal-anual-barra">
+            <div class="cal-anual-anio no-imprimir">
+              <button type="button" class="boton-icono" id="anio-menos" aria-label="Año anterior"></button>
+              <b id="anio-texto"></b>
+              <button type="button" class="boton-icono" id="anio-mas" aria-label="Año siguiente"></button>
+            </div>
+            <div class="filtros no-imprimir" role="group" aria-label="Color del calendario">
+              <button type="button" data-cal="readiness">Cómo te levantaste</button>
+              <button type="button" data-cal="entreno">Entreno hecho</button>
+            </div>
+          </div>
+          <p class="pequeno" id="cal-anual-resumen"></p>
+          <div id="g-calendario"></div>
+        </article>
+
+        <article class="tarjeta ancha informe" id="tarjeta-informe">
+          <div class="titulo-tarjeta"><span data-icono="historico"></span><h2>Informe de la temporada</h2></div>
+          <p class="pequeno no-imprimir">Resumen del periodo elegido arriba. Con el botón sale todo el análisis listo para imprimir o guardar en PDF.</p>
+          <div id="informe"></div>
+          <button type="button" class="boton-principal no-imprimir" id="imprimir"><span data-icono="descargar"></span>Imprimir o guardar en PDF</button>
         </article>
       </div>
 
@@ -116,13 +148,13 @@
     </section>
   </main>
 
-  <script src="js/iconos.js?v=34"></script>
-  <script src="js/metricas.js?v=34"></script>
-  <script src="js/recomendacion.js?v=34"></script>
-  <script src="js/vendor/supabase.js?v=34"></script>
-  <script src="js/config.js?v=34"></script>
-  <script src="js/nube.js?v=34"></script>
-  <script src="js/graficas-web.js?v=34"></script>
-  <script src="js/analisis.js?v=34"></script>
+  <script src="js/iconos.js?v=35"></script>
+  <script src="js/metricas.js?v=35"></script>
+  <script src="js/recomendacion.js?v=35"></script>
+  <script src="js/vendor/supabase.js?v=35"></script>
+  <script src="js/config.js?v=35"></script>
+  <script src="js/nube.js?v=35"></script>
+  <script src="js/graficas-web.js?v=35"></script>
+  <script src="js/analisis.js?v=35"></script>
 </body>
 </html>

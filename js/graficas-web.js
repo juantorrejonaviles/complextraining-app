@@ -209,6 +209,33 @@ function graficaTiempo(cont, o) {
   captura.addEventListener('pointerleave', ocultar);
 }
 
+/* Ficha al pasar el ratón (o tocar) por los elementos con data-i dentro de cont. */
+function fichaEn(cont, html) {
+  const mover = ev => {
+    const el = ev.target.closest('[data-i]');
+    if (!el || !cont.contains(el)) return ocultar();
+    const contenido = html(el.dataset.i);
+    if (!contenido) return ocultar();
+    const f = ficha();
+    f.innerHTML = contenido;
+    f.hidden = false;
+    const fw = f.offsetWidth, fh = f.offsetHeight;
+    let left = ev.clientX + 16, top = ev.clientY - fh - 12;
+    if (left + fw > innerWidth - 8) left = ev.clientX - fw - 16;
+    if (top < 8) top = ev.clientY + 16;
+    f.style.left = Math.max(8, left) + 'px';
+    f.style.top = top + 'px';
+  };
+  const ocultar = () => { ficha().hidden = true; };
+  if (cont._fichaEn) return; // los manejadores se ponen una vez; html se lee de cont._html
+  cont._fichaEn = true;
+  cont._html = html;
+  cont.addEventListener('pointermove', ev => { html = cont._html; mover(ev); });
+  cont.addEventListener('pointerdown', ev => { html = cont._html; mover(ev); });
+  cont.addEventListener('pointerleave', ocultar);
+}
+function ponerFicha(cont, html) { cont._html = html; fichaEn(cont, html); }
+
 /* filas: [{ nombre, valor, color, texto, objetivo (0–max, opcional), detalle }] */
 function barrasHorizontales(cont, filas, { max = null, nombreObjetivo = 'Objetivo' } = {}) {
   if (!filas.length) { cont.innerHTML = '<p class="vacio">Sin datos en este periodo.</p>'; return; }
