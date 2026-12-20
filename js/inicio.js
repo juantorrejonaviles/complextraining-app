@@ -104,11 +104,14 @@ async function pintarCuenta(mensaje = '') {
       </form>
       <p class="pequeno nota-cuenta"><button type="button" class="enlace" id="olvido-volver">Volver a entrar</button></p>`;
     $('#olvido-volver').addEventListener('click', () => { modoCuenta = 'entrar'; pintarCuenta(); });
+    const captchaOlvido = ponerCaptcha($('#form-olvido'));
     $('#form-olvido').addEventListener('submit', async e => {
       e.preventDefault();
       $('#olvido-enviar').disabled = true;
       try {
-        await pedirNuevaContrasena($('#olvido-email').value.trim());
+        const token = await captchaOlvido.token();
+        captchaOlvido.reiniciar();
+        await pedirNuevaContrasena($('#olvido-email').value.trim(), token);
         modoCuenta = 'entrar';
         pintarCuenta('Si ese email tiene cuenta, te llegará un correo en unos minutos (mira también en spam).');
       } catch (err) {
@@ -150,6 +153,7 @@ async function pintarCuenta(mensaje = '') {
   }));
   caja.querySelectorAll('input[type="password"]').forEach(ponerOjoContrasena);
 
+  const captcha = ponerCaptcha($('#form-cuenta'));
   $('#form-cuenta').addEventListener('submit', async e => {
     e.preventDefault();
     const error = $('#cuenta-error');
@@ -170,13 +174,17 @@ async function pintarCuenta(mensaje = '') {
     boton.textContent = crear ? 'Creando…' : 'Entrando…';
     try {
       if (crear) {
-        const pendiente = await crearCuentaNube(email, pass, perfil);
+        const token = await captcha.token();
+        captcha.reiniciar();
+        const pendiente = await crearCuentaNube(email, pass, perfil, token);
         modoCuenta = 'entrar';
         pintarCuenta(pendiente
           ? 'Te hemos enviado un correo. Abre el enlace para confirmar tu cuenta y después entra aquí.'
           : 'Cuenta creada. Ya puedes usar la app con tu cuenta.');
       } else {
-        await entrarNube(email, pass);
+        const token = await captcha.token();
+        captcha.reiniciar();
+        await entrarNube(email, pass, token);
         pintarCuenta();
       }
     } catch (err) {

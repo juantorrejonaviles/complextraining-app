@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f4f6fb">
   <title>ComplexTraining · Privacidad</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilos.css?v=37">
-  <link rel="stylesheet" href="css/inicio.css?v=37">
+  <link rel="stylesheet" href="css/estilos.css?v=38">
+  <link rel="stylesheet" href="css/inicio.css?v=38">
 </head>
 <body class="pagina-inicio">
   <header class="cabecera">
@@ -21,7 +21,7 @@
   <main class="ancho-inicio texto-legal">
     <section class="tarjeta">
       <h2>Política de privacidad</h2>
-      <p class="pequeno">Última actualización: 20 de diciembre de 2026.</p>
+      <p class="pequeno">Última actualización: 20 de diciembre de 2026 (sugerencias, copias de seguridad y protección antirrobots).</p>
 
       <h3>Quién es el responsable</h3>
       <p>ComplexTraining es un proyecto personal y sin ánimo de lucro. Para cualquier cuestión sobre tus datos puedes escribir a <b class="contacto-privacidad">[correo de contacto]</b>.</p>
@@ -31,11 +31,12 @@
         <li><b>Tu cuenta:</b> tu correo electrónico y tu contraseña. La contraseña se guarda cifrada: nadie, ni siquiera el responsable, puede leerla.</li>
         <li><b>Tu perfil:</b> nombre, alias, fecha de nacimiento, código postal y nacionalidad. El alias se muestra en la cabecera de la app; la fecha de nacimiento sirve para comprobar que tienes al menos 14 años y, junto con el código postal y la nacionalidad, para conocer de forma agregada qué tipo de personas usan la app. No se publican ni se comparten.</li>
         <li><b>Lo que apuntas en la app:</b> cómo de preparado te sientes cada día, cómo va tu rendimiento, tus sensaciones, tus notas, el entreno que hiciste, su duración y su dureza, la fase de la temporada y la fecha de tu próxima competición.</li>
+        <li><b>Las sugerencias que nos envíes</b> desde la app, unidas a tu cuenta para poder entenderlas en contexto.</li>
       </ul>
       <p>Algunos de estos datos describen tu estado físico, así que los tratamos con especial cuidado. Solo se guardan si tú los apuntas, y los das con tu consentimiento al crear la cuenta.</p>
 
       <h3>Para qué los usamos</h3>
-      <p>Solo para que la app funcione: calcular tus recomendaciones y gráficas y tener tus datos en todos tus dispositivos. No se usan para publicidad, no se venden ni se ceden a nadie, y no hay analítica ni cookies de seguimiento.</p>
+      <p>Solo para que la app funcione: calcular tus recomendaciones y gráficas y tener tus datos en todos tus dispositivos. No se usan para publicidad, no se venden ni se ceden a nadie, y no hay analítica ni cookies de seguimiento. Lo único que miramos son recuentos totales (cuántas cuentas hay y cuántas personas apuntan cada semana), sin ver quién es quién.</p>
 
       <h3>Quién puede verlos</h3>
       <p>Solo tú. La base de datos tiene reglas que impiden que una cuenta lea los datos de otra.</p>
@@ -46,10 +47,12 @@
         <li><b>En la nube,</b> si tienes cuenta, en la base de datos de Supabase <span class="region-privacidad"></span>.</li>
         <li><b>Los correos</b> (confirmar la cuenta o cambiar la contraseña) se envían con Brevo, que solo recibe tu email para mandártelos.</li>
         <li><b>La web</b> está alojada en GitHub Pages, que como cualquier servidor web puede registrar tu dirección IP por motivos de seguridad.</li>
+        <li><b>Copias de seguridad:</b> cada día se hace una copia de la base de datos, que se guarda 30 días en un repositorio privado de GitHub al que solo accede el responsable. Sirve para recuperar los datos si algo falla.</li>
+        <li><b>Protección antirrobots:</b> al entrar o crear la cuenta, Cloudflare Turnstile comprueba que eres una persona. Analiza datos técnicos de la conexión y del navegador solo para eso, sin cookies de seguimiento.</li>
       </ul>
 
       <h3>Cuánto tiempo</h3>
-      <p>Mientras tengas cuenta. Si la borras, se borran también todos tus datos de la nube.</p>
+      <p>Mientras tengas cuenta. Si la borras, se borran también todos tus datos de la nube; en las copias de seguridad desaparecen como mucho 30 días después.</p>
 
       <h3>Tus derechos</h3>
       <ul>
@@ -64,7 +67,7 @@
       <p>ComplexTraining solo recomienda y no es consejo médico. Tus sensaciones mandan.</p>
     </section>
   </main>
-  <script src="js/config.js?v=37"></script>
+  <script src="js/config.js?v=38"></script>
   <script>
     // correo de contacto y región, desde la configuración
     const c = typeof NUBE_CONFIG !== 'undefined' ? NUBE_CONFIG : {};

@@ -40,16 +40,16 @@ async function usuarioNube() {
   return data?.session?.user ?? null;
 }
 
-async function entrarNube(email, contrasena) {
-  const { data, error } = await clienteNube().auth.signInWithPassword({ email, password: contrasena });
+async function entrarNube(email, contrasena, captchaToken) {
+  const { data, error } = await clienteNube().auth.signInWithPassword({ email, password: contrasena, options: { captchaToken } });
   if (error) throw new Error(traducirError(error));
   return data.user;
 }
 
 /* Crea una cuenta nueva. Devuelve true si falta confirmar el email. */
-async function crearCuentaNube(email, contrasena, perfil = {}) {
+async function crearCuentaNube(email, contrasena, perfil = {}, captchaToken) {
   const destino = new URL('index.html', location.href).href;
-  const { data, error } = await clienteNube().auth.signUp({ email, password: contrasena, options: { emailRedirectTo: destino, data: perfil } });
+  const { data, error } = await clienteNube().auth.signUp({ email, password: contrasena, options: { emailRedirectTo: destino, data: perfil, captchaToken } });
   if (error) throw new Error(traducirError(error));
   return !data.session;
 }
@@ -123,10 +123,68 @@ function recordarAlias(usuario) {
   else localStorage.removeItem(NUBE_CLAVES.alias);
 }
 
+/* ---------- Comprobación antirrobots (Cloudflare Turnstile) ----------
+ * Se activa al poner la clave pública (siteKey) en config.js y la secreta en Supabase
+ * (Authentication → Attack Protection). Sin clave, los formularios funcionan igual que antes.
+ * Casi siempre es invisible: solo pide un clic si la conexión parece sospechosa. */
+
+const captchaActivo = () => typeof NUBE_CONFIG !== 'undefined' && !!NUBE_CONFIG.captcha?.siteKey;
+let promesaTurnstile = null;
+function cargarTurnstile() {
+  if (!promesaTurnstile) {
+    promesaTurnstile = new Promise((ok, mal) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = () => ok(window.turnstile);
+      s.onerror = () => { promesaTurnstile = null; mal(new Error('No se pudo cargar la comprobación antirrobots. Revisa la conexión e inténtalo otra vez.')); };
+      document.head.appendChild(s);
+    });
+  }
+  return promesaTurnstile;
+}
+
+/* Pone la comprobación en un formulario (antes de su botón). token() espera a que esté lista. */
+function ponerCaptcha(form) {
+  if (!captchaActivo() || !form) return { token: async () => undefined, reiniciar() {} };
+  const caja = document.createElement('div');
+  caja.className = 'captcha';
+  form.insertBefore(caja, form.querySelector('[type="submit"]'));
+  let token = null, id = null;
+  const esperando = [];
+  const listo = cargarTurnstile().then(t => {
+    id = t.render(caja, {
+      sitekey: NUBE_CONFIG.captcha.siteKey, language: 'es', appearance: 'interaction-only',
+      theme: document.documentElement.dataset.tema === 'oscuro' ? 'dark' : document.documentElement.dataset.tema === 'claro' ? 'light' : 'auto',
+      callback: v => { token = v; esperando.splice(0).forEach(f => f(v)); },
+      'expired-callback': () => { token = null; },
+      'error-callback': () => { token = null; }
+    });
+  });
+  listo.catch(() => {});
+  return {
+    async token() {
+      await listo;
+      if (token) return token;
+      return new Promise((ok, mal) => {
+        esperando.push(ok);
+        setTimeout(() => mal(new Error('La comprobación antirrobots aún no ha terminado. Espera un momento y vuelve a pulsar.')), 15000);
+      });
+    },
+    reiniciar() { token = null; if (id !== null) window.turnstile?.reset(id); }
+  };
+}
+
+/* Guarda una sugerencia en la nube (solo con sesión iniciada). */
+async function enviarSugerenciaNube(texto) {
+  const { error } = await clienteNube().from('sugerencias').insert({ texto });
+  if (error) throw new Error(traducirError(error));
+}
+
 /* Manda un correo con un enlace para poner una contraseña nueva. */
-async function pedirNuevaContrasena(email) {
+async function pedirNuevaContrasena(email, captchaToken) {
   const destino = new URL('index.html', location.href).href;
-  const { error } = await clienteNube().auth.resetPasswordForEmail(email, { redirectTo: destino });
+  const { error } = await clienteNube().auth.resetPasswordForEmail(email, { redirectTo: destino, captchaToken });
   if (error) throw new Error(traducirError(error));
 }
 
@@ -176,6 +234,7 @@ async function cerrarSesionPreguntando() {
 
 function traducirError(error) {
   const m = (error?.message || '').toLowerCase();
+  if (m.includes('captcha')) return 'Falló la comprobación antirrobots. Vuelve a intentarlo.';
   if (m.includes('invalid login')) return 'Email o contraseña incorrectos.';
   if (m.includes('email not confirmed')) return 'Falta confirmar el email (revisa tu correo).';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Sin conexión con la nube. Prueba más tarde.';

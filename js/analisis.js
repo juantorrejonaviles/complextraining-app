@@ -661,12 +661,15 @@ async function iniciar() {
   $('#ver-local').addEventListener('click', () => verLocal('Estás viendo los datos de este navegador. <a class="enlace" href="analisis.html">Entrar en tu cuenta</a>'));
 
   ponerOjoContrasena($('#acceso-pass'));
+  const captchaAcceso = ponerCaptcha($('#form-acceso'));
   $('#form-acceso').addEventListener('submit', async e => {
     e.preventDefault();
     const boton = $('#acceso-entrar');
     boton.disabled = true; boton.textContent = 'Entrando…';
     try {
-      estado.usuario = await entrarNube($('#acceso-email').value.trim(), $('#acceso-pass').value);
+      const token = await captchaAcceso.token();
+      captchaAcceso.reiniciar();
+      estado.usuario = await entrarNube($('#acceso-email').value.trim(), $('#acceso-pass').value, token);
       await cargarNube();
     } catch (err) {
       const p = $('#acceso-error'); p.textContent = err.message; p.hidden = false;

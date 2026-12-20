@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/estilos.css?v=37">
+  <link rel="stylesheet" href="css/estilos.css?v=38">
 </head>
 <body>
   <header class="cabecera">
@@ -189,6 +189,17 @@
           <button id="borrar-todo" class="boton-secundario boton-peligro"><span data-icono="papelera"></span>Borrar todo el histórico</button>
         </div>
       </div>
+
+      <div class="tarjeta" id="tarjeta-sugerencias">
+        <div class="titulo-tarjeta"><span data-icono="lapiz"></span><h2>Sugerencias</h2></div>
+        <p class="pequeno">¿Algo no funciona, falta algo o tienes una idea? Cuéntanoslo: leemos todas.</p>
+        <label class="campo">
+          <span>Tu sugerencia</span>
+          <textarea id="sugerencia" rows="3" maxlength="2000" placeholder="Escribe aquí lo que quieras contarnos"></textarea>
+        </label>
+        <button type="button" id="enviar-sugerencia" class="boton-secundario" disabled><span data-icono="compartir"></span>Enviar sugerencia</button>
+        <p id="sugerencia-aviso" class="pequeno" role="status" hidden></p>
+      </div>
     </section>
     <footer class="pie">
       <p><b>Tú eres el protagonista.</b> Esta app solo recomienda; tus sensaciones mandan. No es consejo médico.</p>
@@ -215,6 +226,7 @@
     </div>
     <p class="pequeno bienvenida-pie">Pulsa los iconos <span class="ayuda-muestra" data-icono="interrogacion"></span> para ver qué significa cada dato. Tus datos se guardan en este dispositivo y, si inicias sesión, en tu cuenta privada en la nube.</p>
     <p class="pequeno bienvenida-pie">No sustituye el consejo de un médico ni de un entrenador. <button type="button" class="enlace" data-ayuda="aviso">Leer el aviso completo</button></p>
+    <p class="pequeno bienvenida-pie"><button type="button" class="enlace" id="ver-recorrido">Ver el recorrido guiado por la app</button></p>
     <button type="button" class="boton-principal" data-cerrar>Empezar</button>
   </dialog>
 
@@ -229,14 +241,15 @@
     <button type="button" class="boton-secundario boton-entendido" data-cerrar>Entendido</button>
   </dialog>
 
-  <script src="js/iconos.js?v=37"></script>
-  <script src="js/metricas.js?v=37"></script>
-  <script src="js/graficas.js?v=37"></script>
-  <script src="js/recomendacion.js?v=37"></script>
-  <script src="js/ayuda.js?v=37"></script>
-  <script src="js/vendor/supabase.js?v=37"></script>
-  <script src="js/config.js?v=37"></script>
-  <script src="js/nube.js?v=37"></script>
-  <script src="js/app.js?v=37"></script>
+  <script src="js/iconos.js?v=38"></script>
+  <script src="js/metricas.js?v=38"></script>
+  <script src="js/graficas.js?v=38"></script>
+  <script src="js/recomendacion.js?v=38"></script>
+  <script src="js/ayuda.js?v=38"></script>
+  <script src="js/vendor/supabase.js?v=38"></script>
+  <script src="js/config.js?v=38"></script>
+  <script src="js/nube.js?v=38"></script>
+  <script src="js/app.js?v=38"></script>
+  <script src="js/recorrido.js?v=38"></script>
 </body>
 </html>

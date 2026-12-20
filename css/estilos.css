@@ -877,3 +877,32 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .barra-fase.sin-fase #fase-texto { color: var(--aviso-texto); font-weight: 600; }
 @media (max-width: 380px) { .selector-fase button { font-size: 0.78rem; gap: 4px; } .selector-fase button .ico { width: 15px; height: 15px; } }
 .alias-cabecera[hidden] { display: none; }
+
+/* Comprobación antirrobots: casi siempre invisible */
+.captcha:empty { display: none; }
+.captcha { margin: 4px 0 12px; min-height: 0; }
+
+/* Sugerencias */
+#tarjeta-sugerencias textarea { width: 100%; }
+#tarjeta-sugerencias .boton-secundario { margin-top: 12px; width: 100%; }
+#sugerencia-aviso { margin: 10px 0 0; font-weight: 600; }
+
+/* Recorrido guiado */
+.recorrido-tapa { position: fixed; inset: 0; z-index: 90; }
+.recorrido-foco {
+  position: fixed; z-index: 91; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--acento), 0 0 0 9999px rgba(15, 23, 42, 0.62);
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.recorrido-globo {
+  position: fixed; z-index: 92; padding: 16px 18px 14px; border-radius: 18px;
+  background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); box-shadow: var(--sombra-alta);
+}
+.recorrido-cuenta { font-size: 0.74rem; font-weight: 800; color: var(--acento-osc); text-transform: uppercase; letter-spacing: 0.05em; }
+.recorrido-globo h3 { margin: 4px 0 6px; font-size: 1.1rem; font-weight: 800; }
+.recorrido-globo p { margin: 0 0 14px; font-size: 0.92rem; line-height: 1.45; color: var(--texto-2); }
+.recorrido-botones { display: flex; align-items: center; gap: 8px; }
+.recorrido-botones .enlace { margin-right: auto; }
+.recorrido-botones .boton-principal, .recorrido-botones .boton-secundario { width: auto; min-height: 40px; padding: 8px 16px; margin: 0; }
+.recorrido-botones .boton-principal:only-child { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .recorrido-foco { transition: none; } }

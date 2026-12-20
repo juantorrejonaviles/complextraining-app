@@ -770,12 +770,15 @@ async function pintarNube() {
       </form>
       <p class="pequeno nube-enlaces"><a href="index.html#crear">¿No tienes cuenta? Créala aquí</a> · <a href="index.html#olvido">¿Has olvidado la contraseña?</a></p>`;
     ponerOjoContrasena($('#nube-pass'));
+    const captcha = ponerCaptcha($('#nube-form'));
     $('#nube-form').addEventListener('submit', async e => {
       e.preventDefault();
       const boton = $('#nube-entrar');
       boton.disabled = true; boton.textContent = 'Entrando…';
       try {
-        await entrarNube($('#nube-email').value.trim(), $('#nube-pass').value);
+        const token = await captcha.token();
+        captcha.reiniciar(); // cada comprobación vale para un solo intento
+        await entrarNube($('#nube-email').value.trim(), $('#nube-pass').value, token);
         estadoNube = { clase: 'trabajando', texto: 'Subiendo tus datos…' };
         await pintarNube();
         await sincronizarYAvisar();
@@ -864,6 +867,37 @@ alTerminarSincronizacion = (resultado, error) => {
   }
   pintarNube();
 };
+
+/* ---------- Sugerencias ---------- */
+
+/* Con sesión iniciada se guardan en la nube; sin ella, se abre el correo con el texto. */
+function prepararSugerencias() {
+  const caja = $('#sugerencia'), boton = $('#enviar-sugerencia'), aviso = $('#sugerencia-aviso');
+  const contacto = (typeof NUBE_CONFIG !== 'undefined' && NUBE_CONFIG.contacto) || '';
+  caja.addEventListener('input', () => { boton.disabled = caja.value.trim().length < 3; aviso.hidden = true; });
+  boton.addEventListener('click', async () => {
+    const texto = caja.value.trim();
+    if (texto.length < 3) return;
+    boton.disabled = true;
+    const usuario = nubeConfigurada() ? await usuarioNube() : null;
+    if (!usuario) {
+      if (!contacto) { aviso.textContent = 'Inicia sesión para poder enviar sugerencias.'; aviso.hidden = false; boton.disabled = false; return; }
+      location.href = `mailto:${contacto}?subject=${encodeURIComponent('Sugerencia para ComplexTraining')}&body=${encodeURIComponent(texto)}`;
+      aviso.textContent = 'Se ha abierto tu correo con la sugerencia: solo falta enviarlo. (Con la sesión iniciada se envía directamente desde aquí.)';
+      aviso.hidden = false; boton.disabled = false;
+      return;
+    }
+    try {
+      await enviarSugerenciaNube(texto);
+      caja.value = '';
+      aviso.textContent = '¡Gracias! Hemos recibido tu sugerencia.';
+    } catch (e) {
+      aviso.textContent = 'No se pudo enviar: ' + e.message + (contacto ? ` También puedes escribir a ${contacto}.` : '');
+      boton.disabled = false;
+    }
+    aviso.hidden = false;
+  });
+}
 
 /* ---------- Copia de seguridad ---------- */
 
@@ -1200,6 +1234,7 @@ function iniciar() {
   cargarDia(inputFecha.value);
   pintarAvisoCopia();
   pintarEstadoHoy();
+  prepararSugerencias();
   pintarAlias();
   pintarNube();
   if (nubeConfigurada()) {
