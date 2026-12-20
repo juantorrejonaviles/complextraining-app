@@ -14,7 +14,7 @@ const NUBE_CONFIG = {
   // true: la portada deja crear cuentas nuevas (hay que activarlo también en Supabase)
   registroAbierto: true,
   // Comprobación antirrobots (Cloudflare Turnstile). Solo la clave PÚBLICA (sitekey); la secreta va en Supabase.
-  captcha: { siteKey: '' },
+  captcha: { siteKey: '0x4AAAAAAG46H0QptepTJRNz' },
   // datos que se muestran en la política de privacidad
   contacto: 'complextraining.app@gmail.com',
   region: 'servidores en la Unión Europea, Irlanda'
