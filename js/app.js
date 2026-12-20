@@ -397,10 +397,13 @@ function pintarFase() {
   const actual = faseActual();
   const caja = $('#opciones-fase');
   caja.innerHTML = Object.entries(FASES).map(([clave, f]) => `
-    <button type="button" class="opcion tipo-${f.principal}${clave === actual ? ' elegida' : ''}" data-valor="${clave}" aria-pressed="${clave === actual}">
-      <span class="dibujo">${icono(f.principal)}</span><span class="texto">${f.nombre}</span><small>${NOMBRE_CORTO[f.principal]}</small>
+    <button type="button" class="tipo-${f.principal}${clave === actual ? ' elegida' : ''}" data-valor="${clave}" aria-pressed="${clave === actual}">
+      ${icono(f.principal)}<span>${f.nombre}</span>
     </button>`).join('');
-  $('#fase-texto').textContent = actual ? FASES[actual].texto : 'Sin fase: la app recomienda solo según tu cuadrante.';
+  $('#fase').classList.toggle('sin-fase', !actual);
+  $('#fase-texto').textContent = actual
+    ? `${FASES[actual].texto} Toca otra vez para quitarla.`
+    : 'Elige en qué fase estás: cambia el entreno que te recomienda la app. Sin fase, solo se guía por tu cuadrante.';
   caja.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     const nueva = b.dataset.valor === actual ? null : b.dataset.valor;
     if (nueva) localStorage.setItem(CLAVE_FASE, nueva); else localStorage.removeItem(CLAVE_FASE);
@@ -463,7 +466,6 @@ function pintarEstadoHoy() {
   const pastillas = [];
   if (racha) pastillas.push(`<span class="pastilla racha">${icono('llama')}${racha} día${racha === 1 ? '' : 's'} seguido${racha === 1 ? '' : 's'}${r ? '' : ' · no la pierdas hoy'}</span>`);
   const fase = faseActual();
-  if (fase) pastillas.push(`<span class="pastilla fase">${icono('capas')}Fase ${FASES[fase].nombre}</span>`);
   const comp = fechaCompeticion();
   if (fechaValida(comp)) {
     const d = diasEntre(hoy, comp);

@@ -857,3 +857,23 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .perfil-falta { color: var(--peligro-texto); font-weight: 700; }
 .perfil .boton-secundario { margin-top: 18px; width: 100%; }
 .perfil-ok { color: var(--ok); font-weight: 700; }
+
+/* Fase de la temporada, arriba en Hoy */
+.barra-fase { margin: -4px 0 16px; padding: 12px 14px; border-radius: var(--radio-s); background: var(--tarjeta); border: 1px solid var(--borde); box-shadow: var(--sombra); }
+.barra-fase.sin-fase { border-color: var(--acento-borde-2); background: var(--acento-suave); }
+.barra-fase-cabeza { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 0.92rem; }
+.barra-fase-cabeza > span .ico { width: 18px; height: 18px; color: var(--info); display: block; }
+.barra-fase-cabeza .ayuda { margin-left: auto; }
+.selector-fase { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--pista); }
+.selector-fase button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 6px 4px;
+  border: 0; border-radius: 11px; background: transparent; color: var(--suave); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+}
+.selector-fase button .ico { width: 18px; height: 18px; flex: none; }
+.selector-fase button.elegida { background: var(--tarjeta); color: var(--texto); box-shadow: var(--sombra); }
+.selector-fase button.elegida .ico { color: var(--tipo); }
+.barra-fase.sin-fase .selector-fase { background: var(--tarjeta); }
+#fase-texto { margin: 8px 2px 0; color: var(--suave); }
+.barra-fase.sin-fase #fase-texto { color: var(--aviso-texto); font-weight: 600; }
+@media (max-width: 380px) { .selector-fase button { font-size: 0.78rem; gap: 4px; } .selector-fase button .ico { width: 15px; height: 15px; } }
+.alias-cabecera[hidden] { display: none; }

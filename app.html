@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/estilos.css?v=35">
+  <link rel="stylesheet" href="css/estilos.css?v=36">
 </head>
 <body>
   <header class="cabecera">
@@ -31,6 +31,12 @@
     <!-- ===== Vista HOY ===== -->
     <section id="vista-hoy" class="vista">
       <div id="estado-hoy" class="estado-hoy"></div>
+
+      <div id="fase" class="barra-fase">
+        <div class="barra-fase-cabeza"><span data-icono="capas"></span><b>Fase de la temporada</b><button type="button" class="ayuda" data-ayuda="fase"></button></div>
+        <div class="selector-fase" id="opciones-fase" role="group" aria-label="Fase de la temporada"></div>
+        <p id="fase-texto" class="pequeno"></p>
+      </div>
 
       <div id="aviso-copia" class="banda" hidden></div>
 
@@ -87,13 +93,6 @@
       <div id="recomendacion" class="tarjeta recomendacion" hidden></div>
 
       <div id="metricas-hoy" class="tarjeta" hidden></div>
-
-      <div id="fase" class="tarjeta">
-        <div class="titulo-tarjeta"><span data-icono="capas"></span><h2>Fase de la temporada</h2><button type="button" class="ayuda" data-ayuda="fase"></button></div>
-        <p class="pequeno">Orienta el entreno principal. Los demás estímulos siguen apareciendo algunos días para no perder adaptaciones. Toca otra vez para quitarla.</p>
-        <div class="opciones opciones-fase" id="opciones-fase"></div>
-        <p id="fase-texto" class="pequeno nota-suave"></p>
-      </div>
 
       <div id="competicion" class="tarjeta" hidden>
         <div class="titulo-tarjeta"><span data-icono="bandera"></span><h2>Próxima competición</h2><button type="button" class="ayuda" data-ayuda="competicion"></button></div>
@@ -230,14 +229,14 @@
     <button type="button" class="boton-secundario boton-entendido" data-cerrar>Entendido</button>
   </dialog>
 
-  <script src="js/iconos.js?v=35"></script>
-  <script src="js/metricas.js?v=35"></script>
-  <script src="js/graficas.js?v=35"></script>
-  <script src="js/recomendacion.js?v=35"></script>
-  <script src="js/ayuda.js?v=35"></script>
-  <script src="js/vendor/supabase.js?v=35"></script>
-  <script src="js/config.js?v=35"></script>
-  <script src="js/nube.js?v=35"></script>
-  <script src="js/app.js?v=35"></script>
+  <script src="js/iconos.js?v=36"></script>
+  <script src="js/metricas.js?v=36"></script>
+  <script src="js/graficas.js?v=36"></script>
+  <script src="js/recomendacion.js?v=36"></script>
+  <script src="js/ayuda.js?v=36"></script>
+  <script src="js/vendor/supabase.js?v=36"></script>
+  <script src="js/config.js?v=36"></script>
+  <script src="js/nube.js?v=36"></script>
+  <script src="js/app.js?v=36"></script>
 </body>
 </html>
