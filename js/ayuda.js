@@ -90,7 +90,8 @@ const AYUDAS = {
   tendencia: {
     titulo: 'Tendencia',
     texto: `<p>Resume en una frase dónde estás y hacia dónde vas:</p>
-      <ul><li><b>Dónde:</b> si tu media de la última semana está por encima o por debajo de tu nivel habitual.</li><li><b>Hacia dónde:</b> si esa diferencia está subiendo (te recuperas) o bajando (acumulas fatiga).</li></ul>`
+      <ul><li><b>Dónde:</b> si tu media de la última semana está por encima o por debajo de tu nivel habitual.</li><li><b>Hacia dónde:</b> el delta, cuánto ha cambiado tu media de la semana desde ayer. Si sube, te recuperas; si baja, te fatigas.</li></ul>
+      <p>Si el delta cae 0,3 o más en un día, la app te avisa para que bajes la carga, aunque sigas por encima de tu normal. Y si llevas 4 semanas casi siempre por encima o por debajo de tu zona normal, también te lo dice.</p>`
   },
   hoy: {
     titulo: 'Hoy',
@@ -108,15 +109,17 @@ const AYUDAS = {
     titulo: 'Diferencia (agudo − basal)',
     texto: `<p>Cuánto se separa tu última semana de tu nivel normal.</p>
       <ul><li><b>Positiva:</b> estás más fresco de lo habitual.</li><li><b>Negativa:</b> estás más cansado de lo habitual.</li></ul>
-      <p>A partir de ±0,3 la app lo considera readiness alto o bajo en la matriz.</p>`
+      <p>A partir de ±0,5 la app lo considera readiness alto o bajo en la matriz. Lo normal es moverse dentro de esa zona: si estás siempre por encima, puedes entrenar más duro; si estás siempre por debajo, acabará bajando el rendimiento.</p>`
   },
   deltaDiario: {
-    titulo: 'Delta diario',
-    texto: `<p>Cuánto ha cambiado la diferencia de hoy respecto a la de ayer. Positivo: hoy vas a mejor; negativo: a peor. Es muy cambiante, mira mejor el semanal.</p>`
+    titulo: 'Delta',
+    texto: `<p>Cuánto ha cambiado hoy tu media de la semana (agudo) respecto a ayer. Te dice si te estás <b>recuperando</b> o <b>fatigando</b>, estés por encima o por debajo de tu normal.</p>
+      <ul><li><b>Positivo:</b> te estás recuperando.</li><li><b>Negativo:</b> te estás fatigando.</li><li><b>Hasta ±0,2:</b> lo normal.</li><li><b>−0,3 o menos:</b> bajada muy fuerte. Suele venir de algo más que el entreno (sueño, estrés, un virus): ajusta la carga ya, aunque todavía estés por encima de tu normal.</li></ul>
+      <p>Sirve para adelantarte: si tras bajar la carga el delta pasa a positivo, vas por buen camino aunque sigas cansado.</p>`
   },
   deltaSemanal: {
     titulo: 'Delta semanal',
-    texto: `<p>Compara la diferencia media de esta semana con la de la semana anterior.</p>
+    texto: `<p>Compara la diferencia media de esta semana con la de la semana anterior. Es más lento que el delta: sirve para ver la tendencia de fondo.</p>
       <ul><li><b>Positivo:</b> te estás recuperando.</li><li><b>Negativo:</b> estás acumulando fatiga.</li></ul>
       <p>Aparece a partir del día 14 de registros.</p>`
   },
@@ -136,8 +139,14 @@ const AYUDAS = {
       <p>Naranja por debajo de azul: más fatiga de lo habitual. Por encima: más fresco. Los huecos son días sin registrar.</p>`
   },
   graficaDeltas: {
-    titulo: 'Gráfica de diferencias y deltas',
-    texto: `<p>La línea <b>naranja</b> es la diferencia entre tu semana y tu nivel normal. La <b>verde</b> es el delta semanal: si sube, te estás recuperando; si baja, acumulas fatiga. La gris discontinua es el delta diario.</p>`
+    titulo: 'Agudo menos basal',
+    texto: `<p>Cuánto se separa tu última semana de tu nivel normal. Por encima de 0, más fresco de lo habitual; por debajo, más cansado.</p>
+      <p>La franja es la zona normal (± 0,5). Lo ideal es ir moviéndose dentro de ella: subes un poco, entrenas fuerte, bajas un poco, aflojas, y vuelta a empezar.</p>`
+  },
+  graficaDelta: {
+    titulo: 'Gráfica del delta',
+    texto: `<p>La línea <b>azul</b> es el delta: cuánto cambia cada día tu media de la semana. Por encima de 0 te recuperas; por debajo, te fatigas.</p>
+      <p>La franja es lo normal (± 0,2). Por debajo de −0,3 es una bajada muy fuerte: baja la carga ya. La gris discontinua es el delta semanal, más lento.</p>`
   },
   copia: {
     titulo: 'Copia de seguridad',

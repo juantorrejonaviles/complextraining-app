@@ -171,6 +171,7 @@ function pintarKpis(d) {
   const ultima = calcularMetricas(d.asc).at(-1);
   const nivel = ultima ? (ultima.diferencia >= UMBRAL_READINESS ? 'Alto' : ultima.diferencia <= -UMBRAL_READINESS ? 'Bajo' : 'Normal') : '–';
   const tendencia = tendenciaReadiness(ultima);
+  const patron = patronSostenido(calcularMetricas(d.asc), UMBRAL_READINESS);
   const fin = d.fin;
   const carga7 = d.asc.filter(r => r.fecha > sumarDias(fin, -7) && r.fecha <= fin).reduce((s, r) => s + carga(r), 0);
   const carga28 = d.asc.filter(r => r.fecha > sumarDias(fin, -28) && r.fecha <= fin).reduce((s, r) => s + carga(r), 0) / 4;
@@ -185,7 +186,8 @@ function pintarKpis(d) {
   $('#kpis').innerHTML = [
     kpi('Readiness hoy (agudo − basal)', conSigno(ultima?.diferencia), `Nivel ${nivel.toLowerCase()} · último día ${ultima ? fechaCorta(ultima.fecha) : '–'}`,
       nivel === 'Alto' ? 'bueno' : nivel === 'Bajo' ? 'malo' : ''),
-    kpi('Tendencia', tendencia ? tendencia.titulo : 'Faltan días', tendencia ? (ultima.deltaSemanal !== null ? `Delta semanal ${conSigno(ultima.deltaSemanal)}` : `Delta diario ${conSigno(ultima.deltaDiario)}`) : 'Se calcula con al menos 2 días', 'texto'),
+    kpi('Tendencia', tendencia ? tendencia.titulo : 'Faltan días', tendencia ? `Delta ${conSigno(ultima.deltaDiario)}${ultima.deltaSemanal !== null ? ` · semanal ${conSigno(ultima.deltaSemanal)}` : ''}` : 'Se calcula con al menos 2 días', 'texto'),
+    ...(patron ? [kpi('Últimas 4 semanas', patron.titulo, patron.texto, patron.clase === 'fresco' ? 'bueno texto' : 'malo texto')] : []),
     kpi('Carga últimos 7 días', fmt(carga7, 0), variacion === null ? 'Sin carga en las últimas 4 semanas' :
       `${variacion >= 0 ? '+' : '−'}${Math.abs(variacion)} % frente a tu media semanal de 4 semanas (${fmt(carga28, 0)})`),
     kpi('Entrenos en el periodo', fmt(entrenos.length, 0), `${fmt(horas, 1)} h en total`),
@@ -204,11 +206,14 @@ function fichaDia(dia) {
   return `<b>${fechaLarga(dia.fecha)}</b>
     <span><i class="punto" style="background:${COLOR_NIVEL[v]}"></i>Te levantaste: ${TEXTO_NIVEL[v]} (${v})</span>
     ${m ? `<span>Agudo ${fmt(m.agudo, 2)} · Basal ${fmt(m.basal, 2)}</span><span>Agudo − basal: <b>${conSigno(m.diferencia)}</b></span>` : ''}
+    ${m && m.deltaDiario !== null ? `<span>Delta: <b>${conSigno(m.deltaDiario)}</b>${m.deltaDiario <= -DELTA_FUERTE + 1e-9 ? ' · bajada muy fuerte' : m.deltaDiario > 0 ? ' · recuperándote' : m.deltaDiario < 0 ? ' · fatigándote' : ''}</span>` : ''}
     <span>Rendimiento: ${TEXTO_MEJORA[r.mejora] || '–'}${r.sensaciones ? ` · Sensaciones ${r.sensaciones}/5` : ''}</span>
     ${sesionesDe(r).map((x, i, todas) => `<span>${todas.length > 1 ? `${i + 1}ª sesión` : 'Entreno'}: ${NOMBRE_TIPO[x.hecho] || escapar(x.hecho)}${x.minutos ? ` · ${x.minutos} min` : ''}${x.rpe ? ` · dureza ${x.rpe}` : ''}${cargaSes(x) ? ` · carga ${cargaSes(x)}` : ''}</span>`).join('')}
     ${sesionesDe(r).length > 1 && carga(r) ? `<span>Carga del día: <b>${carga(r)}</b></span>` : ''}
     ${dia.fase ? `<span class="ficha-suave">Fase ${NOMBRE_FASE[dia.fase]}</span>` : ''}`;
 }
+
+const COLOR_DELTA = '#8b5cf6';
 
 function pintarForma(d) {
   const col = cssVar('--info') || '#2563eb';
@@ -216,13 +221,16 @@ function pintarForma(d) {
     titulo: 'Agudo frente a basal', n: d.dias.length, unirHuecos: 7, min: 1, max: 5, ticksY: [1, 2, 3, 4, 5], alto: 280,
     etiquetaX: etiquetaDia(d), fases: d.dias.map(x => x.fase),
     capas: [
-      { tipo: 'franja', nombre: 'Zona normal (basal ± 0,3)', inferior: d.dias.map(x => x.m ? x.m.basal - UMBRAL_READINESS : null), superior: d.dias.map(x => x.m ? x.m.basal + UMBRAL_READINESS : null) },
+      { tipo: 'franja', nombre: 'Zona normal (basal ± 0,5)', inferior: d.dias.map(x => x.m ? x.m.basal - UMBRAL_READINESS : null), superior: d.dias.map(x => x.m ? x.m.basal + UMBRAL_READINESS : null) },
       { tipo: 'puntos', nombre: 'Cómo te levantaste', muestra: 'linear-gradient(90deg,#dc2626,#eab308,#059669)',
         valores: d.dias.map(x => x.r ? VALOR_PREDISPOSICION[x.r.predisposicion] : null),
         colores: d.dias.map(x => x.r ? COLOR_NIVEL[VALOR_PREDISPOSICION[x.r.predisposicion]] : null) },
       { tipo: 'linea', nombre: 'Basal (90)', color: cssVar('--suave') || '#556079', discontinua: true, valores: d.dias.map(x => x.m?.basal ?? null) },
-      { tipo: 'linea', nombre: 'Agudo (7)', color: col, grosor: 2.4, valores: d.dias.map(x => x.m?.agudo ?? null) }
+      { tipo: 'linea', nombre: 'Agudo (7)', color: col, grosor: 2.4, valores: d.dias.map(x => x.m?.agudo ?? null) },
+      { tipo: 'referencia', eje2: true, valor: -DELTA_FUERTE, color: COLOR_DELTA, texto: 'delta −0,3' },
+      { tipo: 'linea', eje2: true, nombre: 'Delta (eje dcho.)', color: COLOR_DELTA, grosor: 1.6, valores: d.dias.map(x => x.m?.deltaDiario ?? null) }
     ],
+    eje2: { min: -1, max: 1, ticks: [-1, -0.5, 0, 0.5, 1], color: COLOR_DELTA, formato: v => conSigno(v, 1).replace('–', '0') },
     tooltip: i => fichaDia(d.dias[i])
   });
 }
@@ -239,8 +247,8 @@ function pintarDiferencia(d) {
     capas: [
       { tipo: 'area', color: c.mejorando, nombre: 'Mejor que tu normal', valores: valores.map(v => v === null ? null : Math.max(0, v)) },
       { tipo: 'area', color: c.sin_mejora, nombre: 'Peor que tu normal', valores: valores.map(v => v === null ? null : Math.min(0, v)) },
-      { tipo: 'referencia', valor: UMBRAL_READINESS, texto: '+0,3 alto' },
-      { tipo: 'referencia', valor: -UMBRAL_READINESS, texto: '−0,3 bajo' },
+      { tipo: 'referencia', valor: UMBRAL_READINESS, texto: '+0,5 alto' },
+      { tipo: 'referencia', valor: -UMBRAL_READINESS, texto: '−0,5 bajo' },
       { tipo: 'linea', color: cssVar('--texto-2') || '#334155', grosor: 1.6, valores }
     ],
     tooltip: i => {
@@ -249,7 +257,7 @@ function pintarDiferencia(d) {
       const t = calcularMetricas(d.asc.filter(r => r.fecha <= x.fecha)).at(-1);
       const tend = tendenciaReadiness(t);
       return `<b>${fechaLarga(x.fecha)}</b><span>Agudo − basal: <b>${conSigno(x.m.diferencia)}</b></span>
-        ${x.m.deltaSemanal !== null ? `<span>Delta semanal ${conSigno(x.m.deltaSemanal)}</span>` : ''}
+        ${x.m.deltaDiario !== null ? `<span>Delta ${conSigno(x.m.deltaDiario)}${x.m.deltaSemanal !== null ? ` · semanal ${conSigno(x.m.deltaSemanal)}` : ''}</span>` : ''}
         ${tend ? `<span class="ficha-suave">${tend.titulo}</span>` : ''}`;
     }
   });

@@ -3,7 +3,7 @@
 
 let contadorGraficas = 0;
 
-function graficaLineas(contenedor, filas, series, { min, max, lineaCero = false, franja = null }) {
+function graficaLineas(contenedor, filas, series, { min, max, lineaCero = false, franja = null, referencias = [] }) {
   if (!filas.length) {
     contenedor.innerHTML = '<p class="vacio">La gráfica aparecerá cuando registres días.</p>';
     return;
@@ -53,6 +53,13 @@ function graficaLineas(contenedor, filas, series, { min, max, lineaCero = false,
       svg += `<path d="${arriba}${abajo}Z" class="franja"/>`;
     });
   }
+
+  // líneas de referencia (umbrales)
+  referencias.forEach(r => {
+    if (r.valor < min || r.valor > max) return;
+    svg += `<line x1="${izq}" x2="${W - der}" y1="${y(r.valor)}" y2="${y(r.valor)}" class="referencia"/>`;
+    if (r.texto) svg += `<text x="${W - der - 2}" y="${y(r.valor) - 3}" class="eje" text-anchor="end">${r.texto}</text>`;
+  });
 
   series.forEach((s, n) => {
     const tramos = [];

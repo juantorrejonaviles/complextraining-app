@@ -38,7 +38,7 @@
 
 const RECOMENDACION_PROVISIONAL = false; // validada por Juan el 16-12-2026 (umbral ±0,3 y entreno por cuadrante)
 
-const UMBRAL_READINESS = 0.3;   // ± sobre "agudo − basal"
+const UMBRAL_READINESS = 0.5;   // ± sobre "agudo − basal" (cambiado de 0,3 a 0,5 el 21-12-2026, aprobado por Juan)
 const DIAS_MINIMOS_BASAL = 14;  // antes de esto el basal aún no es fiable
 
 const ENTRENOS = {

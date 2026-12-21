@@ -555,7 +555,7 @@ function pintarAvisoTendencia(clase, titulo, texto, nombreIcono) {
   </div>`;
 }
 
-const ICONO_TENDENCIA = { fresco: 'subiendo', recuperando: 'subiendo', aviso: 'bajando', fatigando: 'bajando' };
+const ICONO_TENDENCIA = { fresco: 'subiendo', recuperando: 'subiendo', aviso: 'bajando', fatigando: 'bajando', alerta: 'aviso' };
 
 function mostrarMetricasHoy(m, dias, registros, antiguos = false) {
   const caja = $('#metricas-hoy');
@@ -564,21 +564,23 @@ function mostrarMetricasHoy(m, dias, registros, antiguos = false) {
   const t = antiguos ? null : tendenciaReadiness(m);
   const alerta = antiguos ? null : alertaSensaciones(registros);
   const huecos = huecosAgudo(registros);
+  const patron = antiguos ? null : patronSostenido(calcularMetricas(registros), UMBRAL_READINESS);
   caja.innerHTML = `
     <div class="titulo-tarjeta">${icono('pulso')}<h2>Tu readiness</h2>${botonAyuda('tendencia')}</div>
     ${t ? pintarAvisoTendencia(t.clase, t.titulo, t.texto, ICONO_TENDENCIA[t.clase]) : ''}
     ${alerta ? pintarAvisoTendencia('alerta', 'Aviso temprano de fatiga', alerta, 'aviso') : ''}
+    ${patron ? pintarAvisoTendencia(patron.clase, patron.titulo, patron.texto, ICONO_TENDENCIA[patron.clase]) : ''}
     <div class="metricas">
       <div class="destacada"><span>Hoy ${botonAyuda('hoy')}</span><b>${m.valor}</b></div>
       <div><span>Agudo · 7 ${botonAyuda('agudo')}</span><b>${numero(m.agudo)}</b></div>
       <div><span>Basal · 90 ${botonAyuda('basal')}</span><b>${numero(m.basal)}</b></div>
       <div><span>Diferencia ${botonAyuda('diferencia')}</span><b class="${clase(m.diferencia)}">${numero(m.diferencia, true)}</b></div>
-      <div><span>Delta diario ${botonAyuda('deltaDiario')}</span><b class="${clase(m.deltaDiario)}">${numero(m.deltaDiario, true)}</b></div>
+      <div><span>Delta ${botonAyuda('deltaDiario')}</span><b class="${clase(m.deltaDiario)}">${numero(m.deltaDiario, true)}</b></div>
       <div><span>Delta semanal ${botonAyuda('deltaSemanal')}</span><b class="${clase(m.deltaSemanal)}">${numero(m.deltaSemanal, true)}</b></div>
     </div>
     ${antiguos ? `<p class="pequeno nota-aviso">${icono('aviso')}<span>Estas medias todavía incluyen días de antes del parón, así que no saco tendencia. Apunta 7 días seguidos y vuelven a ser fiables.</span></p>` : ''}
     ${!antiguos && huecos ? `<p class="pequeno nota-aviso">${icono('aviso')}<span>Tus últimos ${huecos.registros} registros abarcan ${huecos.dias} días: te faltan ${huecos.faltan}. Las medias cuentan registros, no días, así que apunta cada día para que sean fiables.</span></p>` : ''}
-    ${dias < 14 ? `<p class="pequeno">Llevas ${dias} día${dias === 1 ? '' : 's'} registrado${dias === 1 ? '' : 's'}. El delta semanal aparece a partir del día 14, y el basal se vuelve fiable con varias semanas de datos.</p>` : ''}`;
+    ${dias < 14 ? `<p class="pequeno">Llevas ${dias} día${dias === 1 ? '' : 's'} registrado${dias === 1 ? '' : 's'}. El delta aparece desde el día 2 y el semanal desde el día 14. El basal se vuelve fiable con varias semanas de datos.</p>` : ''}`;
   caja.hidden = false;
 }
 
@@ -613,16 +615,24 @@ function pintarGraficas() {
     inferior: f => (f.basal === null ? null : f.basal - UMBRAL_READINESS),
     superior: f => (f.basal === null ? null : f.basal + UMBRAL_READINESS)
   } });
-  const extremo = Math.max(1, ...filas.flatMap(f =>
-    [f.diferencia, f.deltaDiario, f.deltaSemanal].filter(v => v !== null).map(Math.abs)));
+  const extremo = Math.max(1, ...filas.map(f => f.diferencia).filter(v => v !== null).map(Math.abs));
   const lim = Math.ceil(extremo * 2) / 2;
   graficaLineas($('#grafica-deltas'), filas, [
-    { clave: 'deltaDiario',  nombre: 'Delta diario',  color: '#94a3b8', grosor: 1.5, discontinua: true },
-    { clave: 'deltaSemanal', nombre: 'Delta semanal', color: '#059669', grosor: 2.2 },
-    { clave: 'diferencia',   nombre: 'Agudo − basal', color: '#ea580c', area: true, grosor: 2.8 }
+    { clave: 'diferencia', nombre: 'Agudo − basal', color: '#ea580c', area: true, grosor: 2.8 }
   ], { min: -lim, max: lim, lineaCero: true, franja: {
-    nombre: 'Zona normal (± 0,3)', inferior: () => -UMBRAL_READINESS, superior: () => UMBRAL_READINESS
+    nombre: 'Zona normal (± 0,5)', inferior: () => -UMBRAL_READINESS, superior: () => UMBRAL_READINESS
   } });
+  const extremoDelta = Math.max(0.5, ...filas.flatMap(f =>
+    [f.deltaDiario, f.deltaSemanal].filter(v => v !== null).map(Math.abs)));
+  const limDelta = Math.ceil(extremoDelta * 2) / 2;
+  graficaLineas($('#grafica-delta'), filas, [
+    { clave: 'deltaSemanal', nombre: 'Delta semanal', color: '#94a3b8', grosor: 1.5, discontinua: true },
+    { clave: 'deltaDiario',  nombre: 'Delta', color: '#2563eb', grosor: 2.6 }
+  ], { min: -limDelta, max: limDelta, lineaCero: true, franja: {
+    nombre: 'Normal (± 0,2)', inferior: () => -DELTA_NORMAL, superior: () => DELTA_NORMAL
+  }, referencias: [
+    { valor: DELTA_FUERTE, texto: '+0,3' }, { valor: -DELTA_FUERTE, texto: '−0,3 bajada fuerte' }
+  ] });
 }
 
 /* ---------- Histórico: semana, calendario y gráficas ---------- */

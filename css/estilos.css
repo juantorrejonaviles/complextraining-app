@@ -767,6 +767,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 /* ---------- Gráficas: franja normal ---------- */
 
 .grafica .franja { fill: var(--franja); }
+.grafica .referencia { stroke: var(--tenue); stroke-width: 1; stroke-dasharray: 4 4; }
 .leyenda .franja-muestra { width: 14px; height: 10px; border-radius: 3px; background: var(--franja); border: 1px dashed var(--info); }
 
 /* ---------- Plan de competición ---------- */

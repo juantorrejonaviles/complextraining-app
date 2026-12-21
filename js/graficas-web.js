@@ -51,13 +51,18 @@ function graficaTiempo(cont, o) {
   const W = Math.max(300, Math.floor(cont.clientWidth || 600));
   const H = o.alto || 250;
   const conFases = Array.isArray(o.fases) && o.fases.some(Boolean);
-  const izq = 40, der = 12, arr = 12, abj = conFases ? 46 : 28;
+  const e2 = o.eje2 || null; // segundo eje Y (a la derecha), p. ej. para el delta
+  const izq = 40, der = e2 ? 40 : 12, arr = 12, abj = conFases ? 46 : 28;
   const ancho = W - izq - der, alto = H - arr - abj;
   const banda = ancho / n;
   const x = i => izq + (i + 0.5) * banda;
   const { min, max } = o;
   const y = v => arr + ((max - Math.max(min, Math.min(max, v))) / (max - min)) * alto;
+  const y2 = e2 ? v => arr + ((e2.max - Math.max(e2.min, Math.min(e2.max, v))) / (e2.max - e2.min)) * alto : y;
   let svg = '';
+  if (e2) (e2.ticks || [e2.min, 0, e2.max]).forEach(v => {
+    svg += `<text x="${W - der + 6}" y="${y2(v) + 4}" class="eje" text-anchor="start"${e2.color ? ` style="fill:${e2.color}"` : ''}>${(e2.formato || fmt)(v)}</text>`;
+  });
 
   // rejilla y eje Y
   const ticks = o.ticksY || [0, 1, 2, 3, 4].map(k => min + (k * (max - min)) / 4);
@@ -121,7 +126,7 @@ function graficaTiempo(cont, o) {
       if (c.nombre) leyenda.push(`<span><i style="background:${c.color};opacity:.5"></i>${c.nombre}</span>`);
     }
     if (c.tipo === 'linea') {
-      tramosDe(c.valores, x, y, o.unirHuecos || 0).forEach(t => {
+      tramosDe(c.valores, x, c.eje2 ? y2 : y, o.unirHuecos || 0).forEach(t => {
         if (t.length === 1) { svg += `<circle cx="${t[0][0].toFixed(1)}" cy="${t[0][1].toFixed(1)}" r="2.5" fill="${c.color}"/>`; return; }
         svg += `<path d="${rutaDe(t)}" fill="none" stroke="${c.color}" stroke-width="${c.grosor || 2}" stroke-linejoin="round" stroke-linecap="round"${c.discontinua ? ' stroke-dasharray="5 4"' : ''}/>`;
       });
@@ -164,8 +169,9 @@ function graficaTiempo(cont, o) {
       if (c.nombre) leyenda.push(`<span><i class="linea" style="--c:${c.color}"></i>${c.nombre}</span>`);
     }
     if (c.tipo === 'referencia') {
-      svg += `<line x1="${izq}" x2="${W - der}" y1="${y(c.valor)}" y2="${y(c.valor)}" class="referencia"/>`;
-      if (c.texto) svg += `<text x="${W - der - 2}" y="${y(c.valor) - 5}" class="eje" text-anchor="end">${c.texto}</text>`;
+      const yr = c.eje2 ? y2 : y;
+      svg += `<line x1="${izq}" x2="${W - der}" y1="${yr(c.valor)}" y2="${yr(c.valor)}" class="referencia"${c.color ? ` style="stroke:${c.color}"` : ''}/>`;
+      if (c.texto) svg += `<text x="${W - der - 2}" y="${yr(c.valor) - 5}" class="eje" text-anchor="end"${c.color ? ` style="fill:${c.color}"` : ''}>${c.texto}</text>`;
     }
   });
   if (conFases) leyenda.push(`<span><i style="background:linear-gradient(90deg,${COLORES_FASE.base},${COLORES_FASE.especifica},${COLORES_FASE.competicion})"></i>Fase</span>`);
