@@ -7,8 +7,8 @@
   <meta name="description" content="Análisis de tu forma y tu entrenamiento">
   <title>ComplexTraining · Análisis</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilos.css?v=42">
-  <link rel="stylesheet" href="css/analisis.css?v=42">
+  <link rel="stylesheet" href="css/estilos.css?v=43">
+  <link rel="stylesheet" href="css/analisis.css?v=43">
 </head>
 <body class="pagina-analisis">
   <header class="cabecera">
@@ -80,8 +80,14 @@
 
         <article class="tarjeta ancha">
           <div class="titulo-tarjeta"><span data-icono="llama"></span><h2>Carga semanal por tipo de entreno</h2></div>
-          <p class="pequeno">Carga = minutos × dureza (1–10) de cada entreno apuntado como hecho.</p>
+          <p class="pequeno">Carga = minutos × dureza (1–10) de cada entreno apuntado como hecho. Si apuntas los minutos en cada zona, la carga de esa sesión sale de las zonas (cada minuto pesa según su zona).</p>
           <div id="g-carga" class="grafica-contenedor"></div>
+        </article>
+
+        <article class="tarjeta ancha">
+          <div class="titulo-tarjeta"><span data-icono="pulso"></span><h2>Carga respiratoria y muscular por semana</h2></div>
+          <p class="pequeno">Minutos × dureza de la respiración y minutos × dureza de las piernas (lo apuntas en «Afinar la carga»). Una contrarreloj sube la respiratoria; los sprints, las series muy cortas y la fuerza, la muscular.</p>
+          <div id="g-sistemas" class="grafica-contenedor"></div>
         </article>
 
         <article class="tarjeta">
@@ -154,13 +160,13 @@
     </section>
   </main>
 
-  <script src="js/iconos.js?v=42"></script>
-  <script src="js/metricas.js?v=42"></script>
-  <script src="js/recomendacion.js?v=42"></script>
-  <script src="js/vendor/supabase.js?v=42"></script>
-  <script src="js/config.js?v=42"></script>
-  <script src="js/nube.js?v=42"></script>
-  <script src="js/graficas-web.js?v=42"></script>
-  <script src="js/analisis.js?v=42"></script>
+  <script src="js/iconos.js?v=43"></script>
+  <script src="js/metricas.js?v=43"></script>
+  <script src="js/recomendacion.js?v=43"></script>
+  <script src="js/vendor/supabase.js?v=43"></script>
+  <script src="js/config.js?v=43"></script>
+  <script src="js/nube.js?v=43"></script>
+  <script src="js/graficas-web.js?v=43"></script>
+  <script src="js/analisis.js?v=43"></script>
 </body>
 </html>

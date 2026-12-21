@@ -47,7 +47,9 @@ const escapar = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '
 const conSigno = (v, dec = 2) => v === null || v === undefined ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), dec);
 // Doble sesión (v42): la carga del día es la suma de sus sesiones (cargaDia, en recomendacion.js)
 const carga = r => cargaDia(r);
-const cargaSes = x => (x.minutos && x.rpe) ? x.minutos * x.rpe : 0;
+// v43: carga por zonas si las hay (cargaSesion, en recomendacion.js)
+const cargaSes = x => cargaSesion(x);
+const minSes = x => minutosSesion(x);
 /* Todas las sesiones de una lista de días (un día con doble sesión aporta dos). */
 const sesionesDeDias = rs => rs.flatMap(r => sesionesDe(r).map(x => ({ ...x, hecho: familiaDe(x.hecho), fecha: r.fecha, fase: r.fase })));
 const esOscuro = () => document.documentElement.dataset.tema === 'oscuro' ||
@@ -67,7 +69,9 @@ function normalizar(r) {
     fecha: String(r.fecha).slice(0, 10), predisposicion: r.predisposicion, mejora: r.mejora,
     sensaciones: r.sensaciones ?? null, nota: r.nota || '', hecho: familiaDe(r.hecho ?? null),
     minutos: r.minutos ?? null, rpe: r.rpe ?? null,
-    hecho2: familiaDe(r.hecho2 ?? null), minutos2: r.minutos2 ?? null, rpe2: r.rpe2 ?? null, fase: r.fase ?? null
+    hecho2: familiaDe(r.hecho2 ?? null), minutos2: r.minutos2 ?? null, rpe2: r.rpe2 ?? null,
+    zonas: r.zonas ?? null, rpe_resp: r.rpe_resp ?? null, rpe_musc: r.rpe_musc ?? null,
+    zonas2: r.zonas2 ?? null, rpe_resp2: r.rpe_resp2 ?? null, rpe_musc2: r.rpe_musc2 ?? null, fase: r.fase ?? null
   };
 }
 
@@ -107,7 +111,7 @@ function preparar() {
     if (!indice.has(lunes)) {
       indice.set(lunes, semanas.length);
       semanas.push({ lunes, dias: [], niveles: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, mejora: { mejorando: 0, estable: 0, sin_mejora: 0 },
-        carga: Object.fromEntries(TIPOS_CARGA.map(t => [t, 0])), minutos: 0, fuerza: { fuerza_sup: 0, fuerza_inf: 0 }, fases: {} });
+        carga: Object.fromEntries(TIPOS_CARGA.map(t => [t, 0])), minutos: 0, fuerza: { fuerza_sup: 0, fuerza_inf: 0 }, fases: {}, resp: null, musc: null });
     }
     const s = semanas[indice.get(lunes)];
     s.dias.push(d);
@@ -118,7 +122,9 @@ function preparar() {
     if (s.mejora[r.mejora] !== undefined) s.mejora[r.mejora]++;
     sesionesDe(r).forEach(x => {
       if (s.carga[x.hecho] !== undefined) s.carga[x.hecho] += cargaSes(x);
-      if (x.hecho !== 'descanso') s.minutos += x.minutos || 0;
+      if (x.hecho !== 'descanso') s.minutos += minSes(x);
+      if (cargaResp(x) !== null) s.resp = (s.resp || 0) + cargaResp(x);
+      if (cargaMusc(x) !== null) s.musc = (s.musc || 0) + cargaMusc(x);
       if (s.fuerza[x.hecho] !== undefined) s.fuerza[x.hecho]++;
     });
   });
@@ -154,6 +160,7 @@ function pintarTodo() {
   pintarPredisposicion(d);
   pintarRendimiento(d);
   pintarCarga(d);
+  pintarSistemas(d);
   pintarFases(d);
   pintarTipos(d);
   pintarFuerza(d);
@@ -176,7 +183,7 @@ function pintarKpis(d) {
   const carga28 = d.asc.filter(r => r.fecha > sumarDias(fin, -28) && r.fecha <= fin).reduce((s, r) => s + carga(r), 0) / 4;
   const variacion = carga28 ? Math.round(100 * (carga7 - carga28) / carga28) : null;
   const entrenos = sesionesDeDias(d.enPeriodo).filter(x => x.hecho !== 'descanso');
-  const horas = entrenos.reduce((s, r) => s + (r.minutos || 0), 0) / 60;
+  const horas = entrenos.reduce((s, r) => s + minSes(r), 0) / 60;
   const totalDias = d.dias.length;
   const mej = { mejorando: 0, estable: 0, sin_mejora: 0 };
   d.enPeriodo.forEach(r => { if (mej[r.mejora] !== undefined) mej[r.mejora]++; });
@@ -205,7 +212,7 @@ function fichaDia(dia) {
     <span><i class="punto" style="background:${COLOR_NIVEL[v]}"></i>Te levantaste: ${TEXTO_NIVEL[v]} (${v})</span>
     ${m ? `<span>Agudo ${fmt(m.agudo, 2)} · Basal ${fmt(m.basal, 2)}</span><span>Agudo − basal: <b>${conSigno(m.diferencia)}</b></span>` : ''}
     <span>Rendimiento: ${TEXTO_MEJORA[r.mejora] || '–'}${r.sensaciones ? ` · Sensaciones ${r.sensaciones}/5` : ''}</span>
-    ${sesionesDe(r).map((x, i, todas) => `<span>${todas.length > 1 ? `${i + 1}ª sesión` : 'Entreno'}: ${NOMBRE_TIPO[x.hecho] || escapar(x.hecho)}${x.minutos ? ` · ${x.minutos} min` : ''}${x.rpe ? ` · dureza ${x.rpe}` : ''}${cargaSes(x) ? ` · carga ${cargaSes(x)}` : ''}</span>`).join('')}
+    ${sesionesDe(r).map((x, i, todas) => `<span>${todas.length > 1 ? `${i + 1}ª sesión` : 'Entreno'}: ${NOMBRE_TIPO[x.hecho] || escapar(x.hecho)}${x.minutos ? ` · ${x.minutos} min` : ''}${x.rpe ? ` · dureza ${x.rpe}` : ''}${x.rpeResp ? ` · resp. ${x.rpeResp}` : ''}${x.rpeMusc ? ` · piernas ${x.rpeMusc}` : ''}${cargaSes(x) ? ` · carga ${cargaSes(x)}${x.zonas ? ' (zonas)' : ''}` : ''}</span>`).join('')}
     ${sesionesDe(r).length > 1 && carga(r) ? `<span>Carga del día: <b>${carga(r)}</b></span>` : ''}
     ${dia.fase ? `<span class="ficha-suave">Fase ${NOMBRE_FASE[dia.fase]}</span>` : ''}`;
 }
@@ -309,6 +316,31 @@ function pintarCarga(d) {
   });
 }
 
+/* Carga respiratoria frente a muscular por semana (v43, dureza diferenciada). */
+function pintarSistemas(d) {
+  const caja = $('#g-sistemas');
+  if (!d.semanas.some(s => s.resp !== null || s.musc !== null)) {
+    caja.innerHTML = '<p class="vacio">Aún no hay sesiones con la dureza de respiración o de piernas en este periodo. Apúntalas en la app, en «Afinar la carga».</p>';
+    return;
+  }
+  const max = techo(Math.max(...d.semanas.map(s => Math.max(s.resp || 0, s.musc || 0))));
+  const colResp = cssVar('--info') || '#2563eb', colMusc = '#dc2626';
+  graficaTiempo(caja, {
+    titulo: 'Carga respiratoria y muscular', n: d.semanas.length, min: 0, max, ticksY: [0, max / 4, max / 2, 3 * max / 4, max],
+    formatoY: v => fmt(v, 0), etiquetaX: etiquetaSemana(d), fases: d.semanas.map(s => s.fase), alto: 260, leyendaSiempre: true,
+    capas: [
+      { tipo: 'linea', nombre: 'Respiratoria', color: colResp, grosor: 2.4, valores: d.semanas.map(s => s.resp) },
+      { tipo: 'linea', nombre: 'Muscular', color: colMusc, grosor: 2.4, valores: d.semanas.map(s => s.musc) }
+    ],
+    tooltip: i => {
+      const s = d.semanas[i];
+      return `<b>Semana del ${fechaCorta(s.lunes)}</b>
+        <span><i class="punto" style="background:${colResp}"></i>Respiratoria: ${s.resp === null ? '–' : fmt(s.resp, 0)}</span>
+        <span><i class="punto" style="background:${colMusc}"></i>Muscular: ${s.musc === null ? '–' : fmt(s.musc, 0)}</span>`;
+    }
+  });
+}
+
 function pintarFases(d) {
   const colores = COLOR_TIPO[paleta()];
   const colorFamilia = { fondo: colores.fondo, tempo: colores.tempo, series: colores.series };
@@ -338,7 +370,7 @@ function pintarTipos(d) {
   const colores = COLOR_TIPO[paleta()];
   const filas = TIPOS_CARGA.map(t => {
     const rs = sesionesDeDias(d.enPeriodo).filter(r => r.hecho === t);
-    const min = rs.reduce((s, r) => s + (r.minutos || 0), 0);
+    const min = rs.reduce((s, r) => s + minSes(r), 0);
     return { t, n: rs.length, min, carga: rs.reduce((s, r) => s + cargaSes(r), 0) };
   }).filter(f => f.n);
   const descansos = d.enPeriodo.filter(r => r.hecho === 'descanso').length;
@@ -452,7 +484,7 @@ function pintarCalendarioAnual(d) {
 
   const delAnio = d.asc.filter(r => r.fecha.startsWith(anio));
   const entrenos = sesionesDeDias(delAnio).filter(r => r.hecho !== 'descanso');
-  const horas = entrenos.reduce((s, r) => s + (r.minutos || 0), 0) / 60;
+  const horas = entrenos.reduce((s, r) => s + minSes(r), 0) / 60;
   $('#cal-anual-resumen').textContent = delAnio.length
     ? `${delAnio.length} días apuntados en ${anio} · ${entrenos.length} entrenos · ${fmt(horas, 1)} h. El calendario muestra el año entero, sin importar el periodo elegido arriba.`
     : `No hay días apuntados en ${anio}.`;
@@ -486,7 +518,7 @@ function aliasUsuario() {
 function pintarInforme(d) {
   const r = d.enPeriodo;
   const entrenos = sesionesDeDias(r).filter(x => x.hecho !== 'descanso');
-  const minutos = entrenos.reduce((s, x) => s + (x.minutos || 0), 0);
+  const minutos = entrenos.reduce((s, x) => s + minSes(x), 0);
   const cargaTotal = r.reduce((s, x) => s + carga(x), 0);
   const mediaReadiness = r.length ? r.reduce((s, x) => s + VALOR_PREDISPOSICION[x.predisposicion], 0) / r.length : null;
   const conSens = r.filter(x => x.sensaciones);
@@ -506,12 +538,12 @@ function pintarInforme(d) {
   const fases = ['base', 'especifica', 'competicion'].map(f => {
     const dias = d.dias.filter(x => x.fase === f).length;
     const ses = entrenos.filter(x => x.fase === f);
-    return { f, dias, ses: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60 };
+    return { f, dias, ses: ses.length, horas: ses.reduce((s, x) => s + minSes(x), 0) / 60 };
   }).filter(x => x.dias || x.ses);
 
   const tipos = TIPOS_CARGA.map(t => {
     const ses = sesionesDeDias(r).filter(x => x.hecho === t);
-    return { t, n: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60, carga: ses.reduce((s, x) => s + cargaSes(x), 0) };
+    return { t, n: ses.length, horas: ses.reduce((s, x) => s + minSes(x), 0) / 60, carga: ses.reduce((s, x) => s + cargaSes(x), 0) };
   }).filter(x => x.n);
   const descansos = r.filter(x => x.hecho === 'descanso').length;
 
@@ -564,7 +596,9 @@ const COLUMNAS = [
   ['Fecha', r => r.fecha], ['Readiness', r => TEXTO_NIVEL[VALOR_PREDISPOSICION[r.predisposicion]]],
   ['Rendimiento', r => TEXTO_MEJORA[r.mejora] || ''], ['Sensaciones', r => r.sensaciones ?? ''],
   ['Entreno', r => NOMBRE_TIPO[r.hecho] || ''], ['Minutos', r => r.minutos ?? ''], ['Dureza', r => r.rpe ?? ''],
+  ['Respiración', r => r.rpe_resp ?? ''], ['Piernas', r => r.rpe_musc ?? ''], ['Minutos por zona (Z1–Z7)', r => zonasValidas(r.zonas)?.join(' / ') ?? ''],
   ['2ª sesión', r => NOMBRE_TIPO[r.hecho2] || ''], ['Minutos 2ª', r => r.minutos2 ?? ''], ['Dureza 2ª', r => r.rpe2 ?? ''],
+  ['Respiración 2ª', r => r.rpe_resp2 ?? ''], ['Piernas 2ª', r => r.rpe_musc2 ?? ''], ['Minutos por zona 2ª', r => zonasValidas(r.zonas2)?.join(' / ') ?? ''],
   ['Carga', r => carga(r) || ''], ['Fase', r => NOMBRE_FASE[r.fase] || ''], ['Nota', r => r.nota || '']
 ];
 

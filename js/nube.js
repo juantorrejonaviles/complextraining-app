@@ -19,7 +19,9 @@ const NUBE_CLAVES = {
   alias: 'conplex.alias.v1'                  // alias de la cuenta, para la cabecera
 };
 // hecho2, minutos2 y rpe2: 2ª sesión del día (v42, necesita las columnas de supabase/doble_sesion.sql)
-const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'hecho2', 'minutos2', 'rpe2', 'fase'];
+// zonas, rpe_resp, rpe_musc (y los de la 2ª sesión): afinar la carga (v43, supabase/afinar_carga.sql)
+const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'hecho2', 'minutos2', 'rpe2',
+  'zonas', 'rpe_resp', 'rpe_musc', 'zonas2', 'rpe_resp2', 'rpe_musc2', 'fase'];
 const HORA_ANTIGUA = '2000-01-01T00:00:00.000Z'; // registros de antes de existir la nube
 
 let clienteSupabase = null;
@@ -336,7 +338,12 @@ function filaParaSubir(r, userId) {
   fila.rpe = entero(fila.rpe, 1, 10);
   fila.minutos2 = entero(fila.minutos2, 1, 900);
   fila.rpe2 = entero(fila.rpe2, 1, 10);
-  if (!fila.hecho2) { fila.hecho2 = null; fila.minutos2 = null; fila.rpe2 = null; }
+  // minutos por zona: 7 enteros de 0 a 900 con alguno mayor que 0 (si no, nada)
+  const zonas = z => (Array.isArray(z) && z.length === 7 && z.every(v => Number.isInteger(v) && v >= 0 && v <= 900) && z.some(v => v > 0) ? z : null);
+  fila.zonas = zonas(fila.zonas);
+  fila.zonas2 = zonas(fila.zonas2);
+  ['rpe_resp', 'rpe_musc', 'rpe_resp2', 'rpe_musc2'].forEach(k => { fila[k] = entero(fila[k], 1, 10); });
+  if (!fila.hecho2) { fila.hecho2 = null; fila.minutos2 = null; fila.rpe2 = null; fila.zonas2 = null; fila.rpe_resp2 = null; fila.rpe_musc2 = null; }
   fila.actualizado = r.actualizado || HORA_ANTIGUA;
   return fila;
 }

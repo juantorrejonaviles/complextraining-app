@@ -154,7 +154,10 @@ function descargar(nombre, contenido, tipo) {
 
 /* ---------- Estado de la pantalla "Hoy" ---------- */
 
-const seleccion = { predisposicion: null, mejora: null, sensaciones: null, hecho: null, rpe: null, hecho2: null, rpe2: null };
+const seleccion = { predisposicion: null, mejora: null, sensaciones: null, hecho: null, rpe: null, hecho2: null, rpe2: null,
+  rpeResp: null, rpeMusc: null, rpeResp2: null, rpeMusc2: null };
+// sufijo de los campos de cada sesión: '' para la 1ª y '2' para la 2ª
+const SUF = n => (n === 1 ? '' : '2');
 // La 2ª sesión del día no puede ser "descanso" (pedido por Juan, 21-12-2026: doble sesión)
 const HECHOS_2 = () => HECHOS.filter(h => h.valor !== 'descanso');
 
@@ -192,15 +195,21 @@ function marcarSeleccion() {
   marcar('#opciones-rpe button', seleccion.rpe);
   marcar('#opciones-hecho2 .opcion', seleccion.hecho2);
   marcar('#opciones-rpe2 button', seleccion.rpe2);
-  const min = leerMinutos();
-  const carga1 = min && seleccion.rpe ? min * seleccion.rpe : 0;
-  $('#carga-texto').textContent = carga1 ? `· carga ${carga1}` : '';
+  marcar('#rpe-resp-1 button', seleccion.rpeResp);
+  marcar('#rpe-musc-1 button', seleccion.rpeMusc);
+  marcar('#rpe-resp-2 button', seleccion.rpeResp2);
+  marcar('#rpe-musc-2 button', seleccion.rpeMusc2);
+  const ses1 = sesionFormulario(1);
+  const carga1 = cargaSesion(ses1);
+  $('#carga-texto').textContent = carga1 ? `· carga ${carga1}${ses1.zonas ? ' por zonas' : ''}` : '';
+  pintarTextoZonas(1, ses1);
   // 2ª sesión: el botón para añadirla aparece al elegir un entreno (que no sea descanso)
   const conSegunda = !$('#sesion-2').hidden;
   $('#anadir-sesion-2').hidden = conSegunda || !seleccion.hecho || seleccion.hecho === 'descanso';
-  const min2 = leerMinutos('#minutos2');
-  const carga2 = conSegunda && min2 && seleccion.rpe2 ? min2 * seleccion.rpe2 : 0;
-  $('#carga-texto2').textContent = carga2 ? `· carga ${carga2}` : '';
+  const ses2 = sesionFormulario(2);
+  const carga2 = conSegunda ? cargaSesion(ses2) : 0;
+  $('#carga-texto2').textContent = carga2 ? `· carga ${carga2}${ses2.zonas ? ' por zonas' : ''}` : '';
+  pintarTextoZonas(2, ses2);
   $('#carga-dia').hidden = !(carga1 && carga2);
   $('#carga-dia').textContent = `Carga del día: ${carga1} + ${carga2} = ${carga1 + carga2}`;
   $('#guardar').disabled = !(seleccion.predisposicion && seleccion.mejora);
@@ -221,6 +230,49 @@ function pintarRpe(caja = $('#opciones-rpe'), campo = 'rpe') {
   }
 }
 
+/* ---------- Afinar la carga (v43): respiración, piernas y minutos por zona ---------- */
+
+function pintarAfinar(n) {
+  const caja = $('#afinar-' + n);
+  caja.innerHTML = `
+    <summary><span>Afinar la carga ${botonAyuda('afinar')}</span> <small>opcional · respiración, piernas y tiempo en zonas</small></summary>
+    <div class="campo campo-rpe"><span>Respiración <em>lo que te ha costado respirar</em></span><div class="opciones-rpe" id="rpe-resp-${n}"></div></div>
+    <div class="campo campo-rpe"><span>Piernas <em>lo que te han pesado los músculos</em></span><div class="opciones-rpe" id="rpe-musc-${n}"></div></div>
+    <div class="campo"><span>Minutos en cada zona <em id="zonas-texto-${n}" class="carga-texto"></em></span>
+      <div class="zonas-min">${ZONAS_CARGA.map((z, i) => `<label class="zona-min" style="--zona: var(--z${i + 1})">
+        <b>Z${i + 1}</b><input type="number" id="zona-${n}-${i}" min="0" max="900" step="1" inputmode="numeric" placeholder="0" aria-label="Minutos en zona ${i + 1} (${z.n})"><small>${z.corto}</small></label>`).join('')}</div>
+      <small class="pequeno">Las 7 zonas de tu calculadora. Si las rellenas, la carga sale de aquí: cuanto más alta la zona, más pesa cada minuto.</small>
+    </div>`;
+  pintarRpe($(`#rpe-resp-${n}`), 'rpeResp' + SUF(n));
+  pintarRpe($(`#rpe-musc-${n}`), 'rpeMusc' + SUF(n));
+  caja.querySelectorAll('input').forEach(i => i.addEventListener('input', marcarSeleccion));
+}
+
+function leerZonas(n) {
+  return zonasValidas([...Array(7).keys()].map(i => {
+    const v = parseInt($(`#zona-${n}-${i}`).value, 10);
+    return Number.isFinite(v) && v > 0 ? Math.min(v, 900) : 0;
+  }));
+}
+
+function ponerZonas(n, zonas) {
+  for (let i = 0; i < 7; i++) $(`#zona-${n}-${i}`).value = zonas && zonas[i] ? zonas[i] : '';
+}
+
+/* Una sesión tal como está en el formulario, con los mismos campos que sesionesDe(). */
+function sesionFormulario(n) {
+  const k = SUF(n);
+  return { hecho: seleccion['hecho' + k], minutos: leerMinutos(n === 1 ? '#minutos' : '#minutos2'), rpe: seleccion['rpe' + k],
+    zonas: leerZonas(n), rpeResp: seleccion['rpeResp' + k], rpeMusc: seleccion['rpeMusc' + k] };
+}
+
+function pintarTextoZonas(n, ses) {
+  const t = $('#zonas-texto-' + n);
+  if (!t) return;
+  const suma = minutosZonas(ses.zonas);
+  t.textContent = suma ? `· ${suma} min · carga ${cargaSesion(ses)}` : '';
+}
+
 function leerMinutos(sel = '#minutos') {
   const n = parseInt($(sel).value, 10);
   return Number.isFinite(n) && n > 0 && n <= 900 ? n : null;
@@ -237,13 +289,32 @@ function contarNota() {
 /* Sesiones del formulario. Si solo se ha rellenado la 2ª, pasa a ser la 1ª;
  * con "descanso" como 1ª no hay 2ª. */
 function sesionesDelFormulario() {
-  const s1 = { hecho: seleccion.hecho, minutos: leerMinutos(), rpe: seleccion.rpe };
-  const s2 = !$('#sesion-2').hidden && seleccion.hecho2
-    ? { hecho: seleccion.hecho2, minutos: leerMinutos('#minutos2'), rpe: seleccion.rpe2 } : null;
-  if (!s2) return s1;
-  if (!s1.hecho) return s2;
-  if (s1.hecho === 'descanso') return s1;
-  return { ...s1, hecho2: s2.hecho, minutos2: s2.minutos, rpe2: s2.rpe };
+  const campos = (s, k) => {
+    const o = { ['hecho' + k]: s.hecho, ['minutos' + k]: s.minutos, ['rpe' + k]: s.rpe };
+    // lo de "afinar" solo se guarda si se ha rellenado (los días antiguos no cambian)
+    if (s.zonas) o['zonas' + k] = s.zonas;
+    if (s.rpeResp) o['rpe_resp' + k] = s.rpeResp;
+    if (s.rpeMusc) o['rpe_musc' + k] = s.rpeMusc;
+    return o;
+  };
+  const s1 = sesionFormulario(1);
+  const s2 = !$('#sesion-2').hidden && seleccion.hecho2 ? sesionFormulario(2) : null;
+  if (!s2) return campos(s1, '');
+  if (!s1.hecho) return campos(s2, '');
+  if (s1.hecho === 'descanso') return campos(s1, '');
+  return { ...campos(s1, ''), ...campos(s2, '2') };
+}
+
+/* Campos de "afinar" de un registro importado, solo si son válidos. k: '' o '2'. */
+function afinarValido(r, k) {
+  const o = {};
+  const z = zonasValidas(r?.['zonas' + k]);
+  if (z) o['zonas' + k] = z;
+  ['rpe_resp', 'rpe_musc'].forEach(c => {
+    const v = r?.[c + k];
+    if (Number.isInteger(v) && v >= 1 && v <= 10) o[c + k] = v;
+  });
+  return o;
 }
 
 /* 2ª sesión de un registro importado o de la nube, solo si es válida. */
@@ -253,7 +324,8 @@ function sesion2Valida(r) {
   return {
     hecho2,
     minutos2: Number.isInteger(r.minutos2) && r.minutos2 > 0 && r.minutos2 <= 900 ? r.minutos2 : null,
-    rpe2: Number.isInteger(r.rpe2) && r.rpe2 >= 1 && r.rpe2 <= 10 ? r.rpe2 : null
+    rpe2: Number.isInteger(r.rpe2) && r.rpe2 >= 1 && r.rpe2 <= 10 ? r.rpe2 : null,
+    ...afinarValido(r, '2')
   };
 }
 
@@ -274,6 +346,14 @@ function cargarDia(fecha) {
   seleccion.rpe2 = existente?.rpe2 ?? null;
   $('#minutos2').value = existente?.minutos2 ?? '';
   $('#sesion-2').hidden = !existente?.hecho2;
+  seleccion.rpeResp = existente?.rpe_resp ?? null;
+  seleccion.rpeMusc = existente?.rpe_musc ?? null;
+  seleccion.rpeResp2 = existente?.rpe_resp2 ?? null;
+  seleccion.rpeMusc2 = existente?.rpe_musc2 ?? null;
+  ponerZonas(1, zonasValidas(existente?.zonas));
+  ponerZonas(2, zonasValidas(existente?.zonas2));
+  $('#afinar-1').open = !!(existente && (existente.rpe_resp || existente.rpe_musc || zonasValidas(existente.zonas)));
+  $('#afinar-2').open = !!(existente && (existente.rpe_resp2 || existente.rpe_musc2 || zonasValidas(existente.zonas2)));
   $('#nota').value = existente?.nota ?? '';
   // lo de después de entrenar se abre solo si ese día ya tiene algo apuntado
   $('#despues-entreno').open = !!(existente && (existente.sensaciones || existente.hecho || existente.minutos || existente.rpe));
@@ -312,7 +392,9 @@ function chipsRegistro(r) {
   const sens = SENSACIONES.find(s => s.valor === r.sensaciones);
   const ses = sesionesDe(r);
   const chipSesion = (s, i) => {
-    const extra = [s.minutos ? `${s.minutos} min` : '', s.rpe ? `dureza ${s.rpe}` : ''].filter(Boolean).join(' · ');
+    const extra = [s.minutos ? `${s.minutos} min` : '', s.rpe ? `dureza ${s.rpe}` : '',
+      s.rpeResp ? `resp. ${s.rpeResp}` : '', s.rpeMusc ? `piernas ${s.rpeMusc}` : '',
+      s.zonas ? `carga ${cargaSesion(s)} por zonas` : ''].filter(Boolean).join(' · ');
     const orden = ses.length > 1 ? `${i + 1}ª · ` : '';
     return `<span class="chip chip-hecho tipo-${s.hecho}">${icono(s.hecho)}${orden}${NOMBRE_CORTO[s.hecho]}${extra ? ' · ' + extra : ''}</span>`;
   };
@@ -1011,6 +1093,7 @@ function importar(archivo) {
       hecho: NOMBRE_CORTO[familia(r.hecho)] ? familia(r.hecho) : null,
       minutos: Number.isInteger(r.minutos) && r.minutos > 0 && r.minutos <= 900 ? r.minutos : null,
       rpe: Number.isInteger(r.rpe) && r.rpe >= 1 && r.rpe <= 10 ? r.rpe : null,
+      ...afinarValido(r, ''),
       ...sesion2Valida(r),
       fase: FASES[r.fase] ? r.fase : null
     }));
@@ -1218,6 +1301,8 @@ function iniciar() {
   prepararAyudas();
   pintarRpe();
   pintarRpe($('#opciones-rpe2'), 'rpe2');
+  pintarAfinar(1);
+  pintarAfinar(2);
   pintarFase();
   pintarOpciones($('#opciones-predisposicion'), PREDISPOSICIONES, 'predisposicion');
   pintarOpciones($('#opciones-mejora'), MEJORAS, 'mejora');
@@ -1235,6 +1320,9 @@ function iniciar() {
     seleccion.hecho2 = null;
     seleccion.rpe2 = null;
     $('#minutos2').value = '';
+    seleccion.rpeResp2 = null;
+    seleccion.rpeMusc2 = null;
+    ponerZonas(2, null);
     $('#sesion-2').hidden = true;
     marcarSeleccion();
   });
