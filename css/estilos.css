@@ -689,7 +689,23 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .con-unidad { display: flex; align-items: center; gap: 6px; }
 .con-unidad input { width: 100%; min-width: 0; }
 .con-unidad em { font-style: normal; color: var(--tenue); font-weight: 700; font-size: 0.8rem; }
-.campo em#carga-texto { color: var(--acento-osc); }
+.campo em#carga-texto, .campo em.carga-texto { color: var(--acento-osc); }
+/* Doble sesión (v42) */
+.boton-sesion-2 { width: 100%; margin-top: 16px; }
+.boton-sesion-2[hidden] { display: none; }
+.boton-sesion-2 .ico { width: 18px; height: 18px; }
+.sesion-2 { margin-top: 18px; padding-top: 4px; border-top: 1px dashed var(--borde-fuerte); }
+.sesion-2 > h2 { margin-top: 14px; }
+.carga-dia { margin: 12px 0 0; font-weight: 700; color: var(--acento-osc); }
+.boton-texto { margin-top: 12px; padding: 6px 0; border: 0; background: none; color: var(--peligro-texto); font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.chip-carga { font-weight: 700; }
+.doble-sesion { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.doble-sesion .alternativa { margin: 0; }
+.doble-sesion .alternativa small { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tenue); }
+.doble-separa { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.7rem; font-weight: 700; color: var(--tenue); }
+.doble-separa .ico { width: 16px; height: 16px; }
+.doble-texto { margin: 8px 0 0; }
+@media (max-width: 380px) { .doble-sesion { grid-template-columns: 1fr; } .doble-separa { flex-direction: row; } }
 .opciones-rpe { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .opciones-rpe button {
   height: 40px; padding: 0;
@@ -738,9 +754,11 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .cal-dia.es-hoy { outline: 2px solid var(--acento); outline-offset: 1px; }
 .cal-dia.elegido { transform: scale(1.1); box-shadow: 0 0 0 2px var(--tarjeta), 0 0 0 4px var(--texto); z-index: 1; }
 .cal-dia i { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+.cal-dia i.dos { transform: translateX(-4px); box-shadow: 8px 0 0 #fff; }
 .cal-leyenda { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; font-size: 0.72rem; font-weight: 600; color: var(--suave); }
 .cal-leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .cal-leyenda .punto-hecho { width: 6px; height: 6px; border-radius: 50%; background: var(--suave); }
+.cal-leyenda .punto-hecho.dos { box-shadow: 8px 0 0 var(--suave); margin-right: 13px; }
 .detalle-dia { margin-top: 12px; }
 .lista-dia { list-style: none; margin: 0; padding: 0 4px; border-radius: var(--radio-s); background: var(--superficie-2); border: 1px solid var(--borde); }
 .lista-dia li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 6px; animation: entrar 0.3s ease both; }

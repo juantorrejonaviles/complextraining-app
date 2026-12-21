@@ -46,7 +46,8 @@ const dibujo = {
   predisposicion: v => iconoIndicador(PREDISPOSICIONES.find(p => p.valor === v)?.nivel || 3),
   mejora: v => iconoMejora(v),
   sensaciones: v => iconoCara(v),
-  hecho: v => icono(v)
+  hecho: v => icono(v),
+  hecho2: v => icono(v)
 };
 
 /* ---------- Almacenamiento (localStorage) ---------- */
@@ -153,7 +154,9 @@ function descargar(nombre, contenido, tipo) {
 
 /* ---------- Estado de la pantalla "Hoy" ---------- */
 
-const seleccion = { predisposicion: null, mejora: null, sensaciones: null, hecho: null, rpe: null };
+const seleccion = { predisposicion: null, mejora: null, sensaciones: null, hecho: null, rpe: null, hecho2: null, rpe2: null };
+// La 2ª sesión del día no puede ser "descanso" (pedido por Juan, 21-12-2026: doble sesión)
+const HECHOS_2 = () => HECHOS.filter(h => h.valor !== 'descanso');
 
 function pintarOpciones(contenedor, lista, campo, { opcional = false } = {}) {
   contenedor.innerHTML = '';
@@ -163,7 +166,7 @@ function pintarOpciones(contenedor, lista, campo, { opcional = false } = {}) {
     b.className = 'opcion';
     b.dataset.valor = op.valor;
     if (op.nivel) b.dataset.nivel = op.nivel;
-    if (campo === 'hecho') b.classList.add('tipo-' + op.valor);
+    if (campo === 'hecho' || campo === 'hecho2') b.classList.add('tipo-' + op.valor);
     b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<span class="dibujo">${dibujo[campo](op.valor)}</span><span class="texto">${op.texto}</span>` +
       (op.ayuda ? `<small>${op.ayuda}</small>` : '');
@@ -187,13 +190,23 @@ function marcarSeleccion() {
   marcar('#opciones-sensaciones .opcion', seleccion.sensaciones);
   marcar('#opciones-hecho .opcion', seleccion.hecho);
   marcar('#opciones-rpe button', seleccion.rpe);
+  marcar('#opciones-hecho2 .opcion', seleccion.hecho2);
+  marcar('#opciones-rpe2 button', seleccion.rpe2);
   const min = leerMinutos();
-  $('#carga-texto').textContent = min && seleccion.rpe ? `· carga ${min * seleccion.rpe}` : '';
+  const carga1 = min && seleccion.rpe ? min * seleccion.rpe : 0;
+  $('#carga-texto').textContent = carga1 ? `· carga ${carga1}` : '';
+  // 2ª sesión: el botón para añadirla aparece al elegir un entreno (que no sea descanso)
+  const conSegunda = !$('#sesion-2').hidden;
+  $('#anadir-sesion-2').hidden = conSegunda || !seleccion.hecho || seleccion.hecho === 'descanso';
+  const min2 = leerMinutos('#minutos2');
+  const carga2 = conSegunda && min2 && seleccion.rpe2 ? min2 * seleccion.rpe2 : 0;
+  $('#carga-texto2').textContent = carga2 ? `· carga ${carga2}` : '';
+  $('#carga-dia').hidden = !(carga1 && carga2);
+  $('#carga-dia').textContent = `Carga del día: ${carga1} + ${carga2} = ${carga1 + carga2}`;
   $('#guardar').disabled = !(seleccion.predisposicion && seleccion.mejora);
 }
 
-function pintarRpe() {
-  const caja = $('#opciones-rpe');
+function pintarRpe(caja = $('#opciones-rpe'), campo = 'rpe') {
   caja.innerHTML = '';
   for (let v = 1; v <= 10; v++) {
     const b = document.createElement('button');
@@ -203,13 +216,13 @@ function pintarRpe() {
     b.style.setProperty('--color', `hsl(${Math.round(140 - (v - 1) * 15.5)} 70% 42%)`);
     b.setAttribute('aria-pressed', 'false');
     b.setAttribute('aria-label', `Dureza ${v} de 10`);
-    b.addEventListener('click', () => { seleccion.rpe = seleccion.rpe === v ? null : v; marcarSeleccion(); });
+    b.addEventListener('click', () => { seleccion[campo] = seleccion[campo] === v ? null : v; marcarSeleccion(); });
     caja.appendChild(b);
   }
 }
 
-function leerMinutos() {
-  const n = parseInt($('#minutos').value, 10);
+function leerMinutos(sel = '#minutos') {
+  const n = parseInt($(sel).value, 10);
   return Number.isFinite(n) && n > 0 && n <= 900 ? n : null;
 }
 
@@ -219,6 +232,29 @@ function contarNota() {
   const c = $('#nota-contador');
   c.hidden = n < 800;
   c.textContent = `${n} / 1000`;
+}
+
+/* Sesiones del formulario. Si solo se ha rellenado la 2ª, pasa a ser la 1ª;
+ * con "descanso" como 1ª no hay 2ª. */
+function sesionesDelFormulario() {
+  const s1 = { hecho: seleccion.hecho, minutos: leerMinutos(), rpe: seleccion.rpe };
+  const s2 = !$('#sesion-2').hidden && seleccion.hecho2
+    ? { hecho: seleccion.hecho2, minutos: leerMinutos('#minutos2'), rpe: seleccion.rpe2 } : null;
+  if (!s2) return s1;
+  if (!s1.hecho) return s2;
+  if (s1.hecho === 'descanso') return s1;
+  return { ...s1, hecho2: s2.hecho, minutos2: s2.minutos, rpe2: s2.rpe };
+}
+
+/* 2ª sesión de un registro importado o de la nube, solo si es válida. */
+function sesion2Valida(r) {
+  const hecho2 = familia(r?.hecho2);
+  if (!r?.hecho || !NOMBRE_CORTO[hecho2] || hecho2 === 'descanso') return {};
+  return {
+    hecho2,
+    minutos2: Number.isInteger(r.minutos2) && r.minutos2 > 0 && r.minutos2 <= 900 ? r.minutos2 : null,
+    rpe2: Number.isInteger(r.rpe2) && r.rpe2 >= 1 && r.rpe2 <= 10 ? r.rpe2 : null
+  };
 }
 
 function diaElegido() {
@@ -234,6 +270,10 @@ function cargarDia(fecha) {
   seleccion.hecho = existente?.hecho ?? null;
   seleccion.rpe = existente?.rpe ?? null;
   $('#minutos').value = existente?.minutos ?? '';
+  seleccion.hecho2 = existente?.hecho2 ?? null;
+  seleccion.rpe2 = existente?.rpe2 ?? null;
+  $('#minutos2').value = existente?.minutos2 ?? '';
+  $('#sesion-2').hidden = !existente?.hecho2;
   $('#nota').value = existente?.nota ?? '';
   // lo de después de entrenar se abre solo si ese día ya tiene algo apuntado
   $('#despues-entreno').open = !!(existente && (existente.sensaciones || existente.hecho || existente.minutos || existente.rpe));
@@ -265,16 +305,22 @@ function plegar(si, registro) {
   });
 }
 
-/* Chips de un registro: readiness, rendimiento, sensaciones y entreno hecho. */
+/* Chips de un registro: readiness, rendimiento, sensaciones y entreno(s) hecho(s). */
 function chipsRegistro(r) {
   const pred = PREDISPOSICIONES.find(p => p.valor === r.predisposicion);
   const mej = MEJORAS.find(m => m.valor === r.mejora);
   const sens = SENSACIONES.find(s => s.valor === r.sensaciones);
-  const extra = [r.minutos ? `${r.minutos} min` : '', r.rpe ? `dureza ${r.rpe}` : ''].filter(Boolean).join(' · ');
+  const ses = sesionesDe(r);
+  const chipSesion = (s, i) => {
+    const extra = [s.minutos ? `${s.minutos} min` : '', s.rpe ? `dureza ${s.rpe}` : ''].filter(Boolean).join(' · ');
+    const orden = ses.length > 1 ? `${i + 1}ª · ` : '';
+    return `<span class="chip chip-hecho tipo-${s.hecho}">${icono(s.hecho)}${orden}${NOMBRE_CORTO[s.hecho]}${extra ? ' · ' + extra : ''}</span>`;
+  };
   return `<span class="chip" data-nivel="${pred?.nivel || ''}">${dibujo.predisposicion(r.predisposicion)}${pred?.texto || r.predisposicion}</span>
     <span class="chip chip-${r.mejora}">${iconoMejora(r.mejora)}${mej?.texto || r.mejora}</span>
     ${sens ? `<span class="chip" data-sens="${sens.valor}">${iconoCara(sens.valor)}${sens.texto}</span>` : ''}
-    ${r.hecho ? `<span class="chip chip-hecho tipo-${r.hecho}">${icono(r.hecho)}${NOMBRE_CORTO[r.hecho]}${extra ? ' · ' + extra : ''}</span>` : ''}`;
+    ${ses.map(chipSesion).join('')}
+    ${ses.length > 1 && cargaDia(r) ? `<span class="chip chip-carga">Carga del día ${cargaDia(r)}</span>` : ''}`;
 }
 
 /* Recomendación de un registro con sus métricas, detectando si los datos son antiguos. */
@@ -327,8 +373,14 @@ function mostrarRecomendacion(registro) {
       ${rec.alternativas.map(t => `<div class="alternativa tipo-${t}"><span class="alt-icono">${icono(t)}</span><div><b>${ENTRENOS[t].titulo}</b><span>${ENTRENOS[t].zona}</span></div></div>`).join('')}
     </div>` : ''}
     ${rec.fuerza ? `<div class="alternativas">
-      <p class="subtitulo">Complemento de fuerza ${botonAyuda('fuerza')}</p>
-      <div class="alternativa tipo-${rec.fuerza.tipo}"><span class="alt-icono">${icono(rec.fuerza.tipo)}</span><div><b>${ENTRENOS[rec.fuerza.tipo].titulo}</b><span>${rec.fuerza.motivo}</span></div></div>
+      <p class="subtitulo">Doble sesión: complemento de fuerza ${botonAyuda('doble')}</p>
+      ${rec.fuerza.doble ? `<div class="doble-sesion">
+        <div class="alternativa tipo-${rec.fuerza.doble.manana}"><span class="alt-icono">${icono(rec.fuerza.doble.manana)}</span><div><small>Mañana</small><b>${ENTRENOS[rec.fuerza.doble.manana].titulo}</b></div></div>
+        <span class="doble-separa">${icono('reloj')}<span>≥ ${rec.fuerza.doble.horas} h</span></span>
+        <div class="alternativa tipo-${rec.fuerza.doble.tarde}"><span class="alt-icono">${icono(rec.fuerza.doble.tarde)}</span><div><small>Tarde</small><b>${ENTRENOS[rec.fuerza.doble.tarde].titulo}</b></div></div>
+      </div>
+      <p class="pequeno doble-texto">${rec.fuerza.doble.texto} ${rec.fuerza.motivo}</p>` :
+      `<div class="alternativa tipo-${rec.fuerza.tipo}"><span class="alt-icono">${icono(rec.fuerza.tipo)}</span><div><b>${ENTRENOS[rec.fuerza.tipo].titulo}</b><span>${rec.fuerza.motivo}</span></div></div>`}
     </div>` : ''}
     ${rec.aviso ? `<p class="aviso-rec">${icono('aviso')}<span>${rec.aviso}</span></p>` : ''}
     ${rec.sinMatriz ? '' : `<div class="matriz-bloque">
@@ -612,10 +664,11 @@ function pintarResumenSemana() {
   const [cuadrante] = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0] || [];
   const ultima = metricas.get(semana[0].fecha);
   const t = ultima ? tendenciaReadiness(ultima) : null;
-  const minutos = semana.reduce((s, r) => s + (r.minutos || 0), 0);
-  const carga = semana.reduce((s, r) => s + (r.minutos && r.rpe ? r.minutos * r.rpe : 0), 0);
+  const minutos = semana.reduce((s, r) => s + minutosDia(r), 0);
+  const carga = semana.reduce((s, r) => s + cargaDia(r), 0);
   const tipos = {};
-  semana.forEach(r => { if (r.hecho) tipos[r.hecho] = (tipos[r.hecho] || 0) + 1; });
+  semana.forEach(r => sesionesDe(r).forEach(x => { tipos[x.hecho] = (tipos[x.hecho] || 0) + 1; }));
+  const dobles = semana.filter(r => sesionesDe(r).length > 1).length;
   const dif = media !== null && mediaPrev !== null ? media - mediaPrev : null;
   const fmt = v => v.toFixed(1).replace('.', ',');
   caja.innerHTML = titulo + `
@@ -623,7 +676,7 @@ function pintarResumenSemana() {
       <div><span>Días apuntados</span><b>${semana.length}<small>/7</small></b></div>
       <div><span>Readiness medio</span><b>${fmt(media)}${dif !== null && Math.abs(dif) >= 0.05 ? `<small class="${dif > 0 ? 'positivo' : 'negativo'}">${dif > 0 ? '▲' : '▼'} ${fmt(Math.abs(dif))}</small>` : ''}</b></div>
       <div><span>Cuadrante habitual</span><b>${cuadrante || '—'}<small>${cuadrante ? CUADRANTES[cuadrante].nombre : ''}</small></b></div>
-      <div><span>Entrenado</span><b>${minutos ? `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')}` : '—'}<small>${carga ? `carga ${carga}` : 'apunta tus entrenos'}</small></b></div>
+      <div><span>Entrenado</span><b>${minutos ? `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')}` : '—'}<small>${carga ? `carga ${carga}` : 'apunta tus entrenos'}${dobles ? ` · ${dobles} día${dobles === 1 ? '' : 's'} doble` : ''}</small></b></div>
     </div>
     ${Object.keys(tipos).length ? `<div class="semana-tipos">${[...ORDEN_INTENSIDAD, 'caminar', ...TIPOS_FUERZA].filter(k => tipos[k]).map(k => `<span class="chip chip-hecho tipo-${k}">${icono(k)}${NOMBRE_CORTO[k]} × ${tipos[k]}</span>`).join('')}</div>` : ''}
     ${t ? pintarAvisoTendencia(t.clase, t.titulo, t.texto, ICONO_TENDENCIA[t.clase]) : ''}`;
@@ -654,7 +707,7 @@ function pintarCalendario() {
     const nivel = r ? VALOR_PREDISPOSICION[r.predisposicion] : null;
     const clases = ['cal-dia', r ? 'con-dato' : '', f === hoy ? 'es-hoy' : '', f === diaCalendario ? 'elegido' : ''].filter(Boolean).join(' ');
     celdas += `<button type="button" class="${clases}" data-fecha="${f}" ${f > hoy ? 'disabled' : ''}
-      ${nivel ? `style="--color: var(--n${nivel})"` : ''} aria-label="${fechaBonita(f)}${r ? ', ' + PREDISPOSICIONES.find(p => p.valor === r.predisposicion).texto : ', sin apuntar'}">${d}${r?.hecho ? '<i></i>' : ''}</button>`;
+      ${nivel ? `style="--color: var(--n${nivel})"` : ''} aria-label="${fechaBonita(f)}${r ? ', ' + PREDISPOSICIONES.find(p => p.valor === r.predisposicion).texto : ', sin apuntar'}">${d}${r?.hecho2 ? '<i class="dos"></i>' : r?.hecho ? '<i></i>' : ''}</button>`;
   }
   const mesSiguiente = sumarDias(`${mesCalendario}-${String(diasMes).padStart(2, '0')}`, 1).slice(0, 7);
   caja.innerHTML = `
@@ -665,7 +718,7 @@ function pintarCalendario() {
       <button type="button" class="boton-icono" data-mes="1" aria-label="Mes siguiente" ${mesSiguiente > hoy.slice(0, 7) ? 'disabled' : ''}>${icono('chevron')}</button>
     </div>
     <div class="cal-rejilla">${celdas}</div>
-    <div class="cal-leyenda">${[1, 2, 3, 4, 5].map(n => `<span><i style="background: var(--n${n})"></i>${PREDISPOSICIONES.find(p => p.nivel === n).texto}</span>`).join('')}<span><i class="punto-hecho"></i>Entreno apuntado</span></div>`;
+    <div class="cal-leyenda">${[1, 2, 3, 4, 5].map(n => `<span><i style="background: var(--n${n})"></i>${PREDISPOSICIONES.find(p => p.nivel === n).texto}</span>`).join('')}<span><i class="punto-hecho"></i>Entreno apuntado</span><span><i class="punto-hecho dos"></i>Doble sesión</span></div>`;
   caja.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => {
     const delta = Number(b.dataset.mes);
     mesCalendario = delta < 0 ? sumarDias(mesCalendario + '-01', -1).slice(0, 7) : mesSiguiente;
@@ -958,6 +1011,7 @@ function importar(archivo) {
       hecho: NOMBRE_CORTO[familia(r.hecho)] ? familia(r.hecho) : null,
       minutos: Number.isInteger(r.minutos) && r.minutos > 0 && r.minutos <= 900 ? r.minutos : null,
       rpe: Number.isInteger(r.rpe) && r.rpe >= 1 && r.rpe <= 10 ? r.rpe : null,
+      ...sesion2Valida(r),
       fase: FASES[r.fase] ? r.fase : null
     }));
     escribirRegistros([...porFecha.values()]);
@@ -1163,12 +1217,27 @@ function iniciar() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarTema);
   prepararAyudas();
   pintarRpe();
+  pintarRpe($('#opciones-rpe2'), 'rpe2');
   pintarFase();
   pintarOpciones($('#opciones-predisposicion'), PREDISPOSICIONES, 'predisposicion');
   pintarOpciones($('#opciones-mejora'), MEJORAS, 'mejora');
   pintarOpciones($('#opciones-sensaciones'), SENSACIONES, 'sensaciones', { opcional: true });
   pintarOpciones($('#opciones-hecho'), HECHOS, 'hecho', { opcional: true });
+  pintarOpciones($('#opciones-hecho2'), HECHOS_2(), 'hecho2', { opcional: true });
   $('#minutos').addEventListener('input', marcarSeleccion);
+  $('#minutos2').addEventListener('input', marcarSeleccion);
+  $('#anadir-sesion-2').addEventListener('click', () => {
+    $('#sesion-2').hidden = false;
+    marcarSeleccion();
+    $('#sesion-2').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('#quitar-sesion-2').addEventListener('click', () => {
+    seleccion.hecho2 = null;
+    seleccion.rpe2 = null;
+    $('#minutos2').value = '';
+    $('#sesion-2').hidden = true;
+    marcarSeleccion();
+  });
   $('#nota').addEventListener('input', contarNota);
 
   const inputFecha = $('#fecha');
@@ -1191,9 +1260,7 @@ function iniciar() {
       mejora: seleccion.mejora,
       sensaciones: seleccion.sensaciones,
       nota: $('#nota').value.trim().slice(0, 1000),
-      hecho: seleccion.hecho,
-      minutos: leerMinutos(),
-      rpe: seleccion.rpe,
+      ...sesionesDelFormulario(),
       fase: fecha === hoyISO() ? faseActual() : (leerRegistros().find(r => r.fecha === fecha)?.fase ?? faseActual())
     };
     guardarRegistro(registro);

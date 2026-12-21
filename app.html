@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/estilos.css?v=40">
+  <link rel="stylesheet" href="css/estilos.css?v=42">
 </head>
 <body>
   <header class="cabecera">
@@ -73,9 +73,28 @@
             <span class="con-unidad"><input type="number" id="minutos" min="0" max="900" step="5" inputmode="numeric" placeholder="0"><em>min</em></span>
           </label>
           <div class="campo campo-rpe">
-            <span>Dureza <em id="carga-texto"></em></span>
+            <span>Dureza <em id="carga-texto" class="carga-texto"></em></span>
             <div class="opciones-rpe" id="opciones-rpe"></div>
           </div>
+        </div>
+
+        <button type="button" class="boton-secundario boton-sesion-2" id="anadir-sesion-2" hidden><span data-icono="mas"></span>Añadir 2ª sesión</button>
+        <div id="sesion-2" class="sesion-2" hidden>
+          <h2>2ª sesión del día <button type="button" class="ayuda" data-ayuda="doble"></button></h2>
+          <p class="pequeno">Por ejemplo, bici por la mañana y fuerza por la tarde. La carga del día es la suma de las dos.</p>
+          <div class="opciones opciones-hecho" id="opciones-hecho2"></div>
+          <div class="fila-hecho">
+            <label class="campo campo-minutos">
+              <span>Duración</span>
+              <span class="con-unidad"><input type="number" id="minutos2" min="0" max="900" step="5" inputmode="numeric" placeholder="0"><em>min</em></span>
+            </label>
+            <div class="campo campo-rpe">
+              <span>Dureza <em id="carga-texto2" class="carga-texto"></em></span>
+              <div class="opciones-rpe" id="opciones-rpe2"></div>
+            </div>
+          </div>
+          <p class="pequeno carga-dia" id="carga-dia" hidden></p>
+          <button type="button" class="boton-texto" id="quitar-sesion-2">Quitar la 2ª sesión</button>
         </div>
         </details>
 
@@ -140,6 +159,11 @@
         <div class="titulo-tarjeta"><span data-icono="escudo"></span><h2>Límite según cómo te levantas</h2></div>
         <p class="pequeno">Cómo te sientes hoy manda: si el cuadrante pide más, la app lo rebaja. Siempre puedes hacer menos de lo que marca.</p>
         <div id="lista-topes" class="lista-topes"></div>
+      </div>
+      <div class="tarjeta">
+        <div class="titulo-tarjeta"><span data-icono="bajando"></span><h2>Tus zonas en vatios</h2></div>
+        <p class="pequeno">Los entrenos hablan de zonas 1 a 7. Con 2 a 4 esfuerzos máximos, la calculadora de ley de potencias te dice los vatios de cada zona, tu CP y lo que aguantarías en cada duración.</p>
+        <div class="botones-fila"><a class="boton-secundario enlace-analisis" href="calculadora.html#app"><span data-icono="bajando"></span>Abrir la calculadora</a></div>
       </div>
     </section>
 
@@ -241,15 +265,15 @@
     <button type="button" class="boton-secundario boton-entendido" data-cerrar>Entendido</button>
   </dialog>
 
-  <script src="js/iconos.js?v=40"></script>
-  <script src="js/metricas.js?v=40"></script>
-  <script src="js/graficas.js?v=40"></script>
-  <script src="js/recomendacion.js?v=40"></script>
-  <script src="js/ayuda.js?v=40"></script>
-  <script src="js/vendor/supabase.js?v=40"></script>
-  <script src="js/config.js?v=40"></script>
-  <script src="js/nube.js?v=40"></script>
-  <script src="js/app.js?v=40"></script>
-  <script src="js/recorrido.js?v=40"></script>
+  <script src="js/iconos.js?v=42"></script>
+  <script src="js/metricas.js?v=42"></script>
+  <script src="js/graficas.js?v=42"></script>
+  <script src="js/recomendacion.js?v=42"></script>
+  <script src="js/ayuda.js?v=42"></script>
+  <script src="js/vendor/supabase.js?v=42"></script>
+  <script src="js/config.js?v=42"></script>
+  <script src="js/nube.js?v=42"></script>
+  <script src="js/app.js?v=42"></script>
+  <script src="js/recorrido.js?v=42"></script>
 </body>
 </html>

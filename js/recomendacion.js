@@ -96,6 +96,27 @@ const ENTRENOS = {
 const familia = t => (t === 'series_ext' || t === 'series_int') ? 'series' : t;
 
 /*
+ * DOBLE SESIÓN (aprobado por Juan, 21-12-2026)
+ * Un día puede tener una 2ª sesión (hecho2, minutos2, rpe2), por ejemplo bici por
+ * la mañana y fuerza por la tarde. La carga del día es la suma de las dos.
+ * Todas las reglas que miran "lo que hiciste" cuentan las dos sesiones.
+ */
+function sesionesDe(r) {
+  if (!r) return [];
+  const s = [];
+  if (r.hecho) s.push({ hecho: r.hecho, minutos: r.minutos ?? null, rpe: r.rpe ?? null });
+  if (r.hecho2) s.push({ hecho: r.hecho2, minutos: r.minutos2 ?? null, rpe: r.rpe2 ?? null });
+  return s;
+}
+/* ¿Ese día hizo alguno de estos tipos de entreno (en cualquiera de sus sesiones)? */
+const hizo = (r, tipos) => sesionesDe(r).some(s => tipos.includes(familia(s.hecho)));
+/* Carga del día: suma de minutos × dureza de cada sesión. */
+const cargaDia = r => sesionesDe(r).reduce((t, s) => t + (s.minutos && s.rpe ? s.minutos * s.rpe : 0), 0);
+/* Minutos entrenados del día (sin contar descanso). */
+const minutosDia = r => sesionesDe(r).reduce((t, s) => t + (s.hecho !== 'descanso' ? (s.minutos || 0) : 0), 0);
+const HORAS_ENTRE_SESIONES = 6;
+
+/*
  * CAMINAR (pedido por Juan, 20-12-2026): entreno adaptativo, solo en fase Base.
  * Se ofrece como alternativa en los días suaves o de fondo, nunca como principal.
  */
@@ -191,14 +212,16 @@ function aplicarFase(fase, permitidos, historial, fechaHoy) {
     : candidatos.filter(t => idx(t) <= idx(f.principal)).sort((a, b) => idx(b) - idx(a))[0] || candidatos[0];
 
   // reparto real de los últimos 14 días (según el entreno que apuntas como hecho)
-  const recientes = historial.filter(r => r.hecho && CALIDAD.includes(familia(r.hecho)) && diasHasta(r.fecha, fechaHoy) <= DIAS_VENTANA_FASE);
+  // (cada sesión cuenta: un día con doble sesión suma dos)
+  const sesiones = historial.flatMap(r => sesionesDe(r).map(s => ({ fecha: r.fecha, hecho: familia(s.hecho) })));
+  const recientes = sesiones.filter(s => CALIDAD.includes(s.hecho) && diasHasta(s.fecha, fechaHoy) <= DIAS_VENTANA_FASE);
   const ultimaVez = t => {
-    const r = historial.find(x => familia(x.hecho) === t);
-    return r ? diasHasta(r.fecha, fechaHoy) : Infinity;
+    const s = sesiones.find(x => x.hecho === t);
+    return s ? diasHasta(s.fecha, fechaHoy) : Infinity;
   };
   let elegido = preferido, motivo = '';
   if (recientes.length >= MIN_SESIONES_REPARTO) {
-    const parte = t => recientes.filter(r => familia(r.hecho) === t).length / recientes.length;
+    const parte = t => recientes.filter(s => s.hecho === t).length / recientes.length;
     // gana el que más por debajo esté de su parte; el principal gana los empates y
     // un secundario solo entra si lleva al menos una semana sin hacerse
     const deficit = t => (f.reparto[t] || 0) - parte(t);
@@ -226,25 +249,34 @@ function aplicarFase(fase, permitidos, historial, fechaHoy) {
  * si en los últimos 7 días llevas menos de las que tocan y si ayer no hiciste fuerza.
  * Piernas (inferior) solo en días suaves (fondo o recuperación), nunca dos días
  * seguidos ni a 3 días o menos de competir; si no, tren superior.
+ * Se plantea como DOBLE SESIÓN (21-12-2026): bici por la mañana y fuerza por la
+ * tarde, con al menos HORAS_ENTRE_SESIONES horas entre las dos. Con Flojito o
+ * Fatal nunca se propone.
  */
 const FUERZA_SEMANA = { base: 2, especifica: 1, competicion: 1, ninguna: 1 };
 
 function recomendarFuerza(hoy, historial, tipo, cuadrante, fase, diasCompeticion) {
   if (!['normal', 'bien', 'a_tope'].includes(hoy.predisposicion) || cuadrante === 7 || tipo === 'descanso') return null;
   const objetivo = FUERZA_SEMANA[fase] || FUERZA_SEMANA.ninguna;
-  const semana = historial.filter(r => r.fecha && diasHasta(r.fecha, hoy.fecha) <= 6 && ['fuerza_sup', 'fuerza_inf'].includes(r.hecho));
+  const FUERZA = ['fuerza_sup', 'fuerza_inf'];
+  const semana = historial.filter(r => r.fecha && diasHasta(r.fecha, hoy.fecha) <= 6)
+    .flatMap(r => sesionesDe(r).filter(s => FUERZA.includes(s.hecho)));
   if (semana.length >= objetivo) return null;
   const ayer = historial.find(r => r.fecha && diasHasta(r.fecha, hoy.fecha) === 1);
-  if (['fuerza_sup', 'fuerza_inf'].includes(ayer?.hecho)) return null;
+  if (hizo(ayer, FUERZA) || hizo(hoy, FUERZA)) return null; // hoy ya apuntada como 1ª o 2ª sesión
   const cercaCarrera = diasCompeticion !== null && diasCompeticion !== undefined && diasCompeticion >= 0 && diasCompeticion <= 3;
   const piernas = ['fondo', 'recuperacion'].includes(tipo) && !cercaCarrera;
   const faltan = objetivo - semana.length;
   const nombreFase = FASES[fase] ? `en fase ${FASES[fase].nombre}` : 'sin fase';
+  const fuerza = piernas ? 'fuerza_inf' : 'fuerza_sup';
+  const bici = ENTRENOS[tipo]?.titulo || 'Bici';
   return {
-    tipo: piernas ? 'fuerza_inf' : 'fuerza_sup',
-    motivo: `Llevas ${semana.length} de ${objetivo} sesión${objetivo === 1 ? '' : 'es'} de fuerza esta semana (${nombreFase}). ` +
+    tipo: fuerza,
+    doble: { manana: tipo, tarde: fuerza, horas: HORAS_ENTRE_SESIONES,
+      texto: `${bici} por la mañana + ${ENTRENOS[fuerza].titulo.toLowerCase()} por la tarde, con al menos ${HORAS_ENTRE_SESIONES} h entre las dos.` },
+    motivo: `Llevas ${semana.length} de ${objetivo} ${objetivo === 1 ? 'sesión' : 'sesiones'} de fuerza esta semana (${nombreFase}). ` +
       (piernas
-        ? 'Hoy es un día suave: buen momento para piernas, después de la bici o separado unas horas. Mañana la app no te pondrá intensidad como principal.'
+        ? 'Hoy es un día suave: buen momento para piernas. Mañana la app no te pondrá intensidad como principal.'
         : cercaCarrera ? 'Compites en pocos días: solo tren superior y core, nada de piernas.'
         : 'Hoy hay intensidad en la bici: mejor tren superior y core para no cargar las piernas.') +
       (faltan > 1 ? ' Te queda alguna más en la semana.' : '')
@@ -292,7 +324,7 @@ function recomendar(hoy, historial, metricas, opciones = {}) {
   // Tras fuerza de piernas, el día siguiente nada de intensidad como principal.
   const ayer = historial.find(r => r.fecha && hoy.fecha && diasHasta(r.fecha, hoy.fecha) === 1);
   let motivoFuerza = '';
-  if (ayer?.hecho === 'fuerza_inf' && ['tempo', 'series'].includes(tipo)) {
+  if (hizo(ayer, ['fuerza_inf']) && ['tempo', 'series'].includes(tipo)) {
     alternativas = [tipo, ...alternativas.filter(t => t !== 'fondo')];
     tipo = 'fondo';
     motivoFuerza = 'Ayer hiciste fuerza de piernas: hoy no toca intensidad como entreno principal. Mejor fondo aeróbico para que las piernas asimilen el trabajo.';
@@ -382,4 +414,4 @@ function consejoCompeticion(dias, metricas, diasDatos = 0) {
   return { titulo, clase: 'fresco', texto: 'Llegas sin fatiga marcada: no necesitas un afinamiento marcado. Mantén la frecuencia, baja un poco el volumen (sobre un 15–20 %), conserva un día de intensidad corto y haz una activación el día antes. Descansar de más también hace perder sensaciones.' };
 }
 
-if (typeof module !== 'undefined') module.exports = { familia, recomendar, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
+if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, recomendar, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };

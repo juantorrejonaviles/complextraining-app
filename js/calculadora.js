@@ -499,6 +499,15 @@
     espera = setTimeout(() => { const a = $('graf').clientWidth; if (a && a !== anchoPrevio) { anchoPrevio = a; calcular(); } }, 150);
   });
 
+  // «Volver» lleva a donde se vino: #app (app.html), #analisis (analisis.html) o, en la app instalada, a la app.
+  (() => {
+    const volver = document.querySelector('.marca .boton-texto');
+    const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const desde = location.hash === '#analisis' ? 'analisis' : (location.hash === '#app' || instalada) ? 'app' : null;
+    if (desde === 'app') { volver.href = 'app.html'; volver.textContent = 'Volver a la app'; }
+    if (desde === 'analisis') { volver.href = 'analisis.html'; volver.textContent = 'Volver al análisis'; }
+  })();
+
   if (typeof insertarDefsIconos === 'function') insertarDefsIconos();
   ponerIconos();
   aplicarTema();

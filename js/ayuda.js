@@ -41,7 +41,14 @@ const AYUDAS = {
     titulo: 'Complemento de fuerza',
     texto: `<p>La fuerza se suma al entreno de bici del día; no lo sustituye. Sesiones por semana según la fase: <b>Base 2</b>, <b>Específica 1</b>, <b>Competición 1</b> (sin fase, 1).</p>
       <ul><li>Solo se propone si te levantas Normal o mejor y no estás en el cuadrante 7.</li><li><b>Piernas</b> solo en días suaves (fondo o recuperación) y nunca a 3 días o menos de competir. Al día siguiente no habrá intensidad como principal.</li><li>En días de intensidad, <b>tren superior y core</b>.</li><li>Nunca dos días seguidos de fuerza.</li></ul>
-      <p>Para que la app sepa cuántas llevas, apunta la sesión como entreno hecho.</p>`
+      <p>Se propone como <b>doble sesión</b>: la bici por la mañana y la fuerza por la tarde, con al menos 6 horas entre las dos.</p>
+      <p>Para que la app sepa cuántas llevas, apunta la sesión como entreno hecho (si ese día ya has apuntado la bici, como 2ª sesión).</p>`
+  },
+  doble: {
+    titulo: 'Doble sesión',
+    texto: `<p>Algunos días entrenas dos veces, por ejemplo <b>bici por la mañana y fuerza por la tarde</b>. Apunta la primera como siempre y pulsa <b>Añadir 2ª sesión</b> para la otra, con su duración y su dureza.</p>
+      <ul><li>La <b>carga del día</b> es la suma de las dos (minutos × dureza de cada una).</li><li>Las dos cuentan en el resumen de la semana, en el calendario (dos puntos) y en el reparto de tu fase.</li><li>Si una de las dos es <b>fuerza de piernas</b>, al día siguiente no habrá intensidad como entreno principal.</li></ul>
+      <p>La app te propone una doble sesión cuando toca fuerza esa semana y te levantas Normal o mejor, dejando <b>al menos 6 horas</b> entre las dos. Con Flojito o Fatal nunca la propone.</p>`
   },
   fase: {
     titulo: 'Fase de la temporada',

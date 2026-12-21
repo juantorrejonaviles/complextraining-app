@@ -45,7 +45,11 @@ const fechaLarga = iso => {
 };
 const escapar = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const conSigno = (v, dec = 2) => v === null || v === undefined ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), dec);
-const carga = r => (r.hecho && r.minutos && r.rpe) ? r.minutos * r.rpe : 0;
+// Doble sesión (v42): la carga del día es la suma de sus sesiones (cargaDia, en recomendacion.js)
+const carga = r => cargaDia(r);
+const cargaSes = x => (x.minutos && x.rpe) ? x.minutos * x.rpe : 0;
+/* Todas las sesiones de una lista de días (un día con doble sesión aporta dos). */
+const sesionesDeDias = rs => rs.flatMap(r => sesionesDe(r).map(x => ({ ...x, hecho: familiaDe(x.hecho), fecha: r.fecha, fase: r.fase })));
 const esOscuro = () => document.documentElement.dataset.tema === 'oscuro' ||
   (document.documentElement.dataset.tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
 const paleta = () => esOscuro() ? 'oscuro' : 'claro';
@@ -62,7 +66,8 @@ function normalizar(r) {
   return {
     fecha: String(r.fecha).slice(0, 10), predisposicion: r.predisposicion, mejora: r.mejora,
     sensaciones: r.sensaciones ?? null, nota: r.nota || '', hecho: familiaDe(r.hecho ?? null),
-    minutos: r.minutos ?? null, rpe: r.rpe ?? null, fase: r.fase ?? null
+    minutos: r.minutos ?? null, rpe: r.rpe ?? null,
+    hecho2: familiaDe(r.hecho2 ?? null), minutos2: r.minutos2 ?? null, rpe2: r.rpe2 ?? null, fase: r.fase ?? null
   };
 }
 
@@ -111,9 +116,11 @@ function preparar() {
     if (!r) return;
     s.niveles[VALOR_PREDISPOSICION[r.predisposicion]]++;
     if (s.mejora[r.mejora] !== undefined) s.mejora[r.mejora]++;
-    if (r.hecho && s.carga[r.hecho] !== undefined) s.carga[r.hecho] += carga(r);
-    if (r.hecho && r.hecho !== 'descanso') s.minutos += r.minutos || 0;
-    if (s.fuerza[r.hecho] !== undefined) s.fuerza[r.hecho]++;
+    sesionesDe(r).forEach(x => {
+      if (s.carga[x.hecho] !== undefined) s.carga[x.hecho] += cargaSes(x);
+      if (x.hecho !== 'descanso') s.minutos += x.minutos || 0;
+      if (s.fuerza[x.hecho] !== undefined) s.fuerza[x.hecho]++;
+    });
   });
   semanas.forEach(s => {
     s.fase = Object.entries(s.fases).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
@@ -168,7 +175,7 @@ function pintarKpis(d) {
   const carga7 = d.asc.filter(r => r.fecha > sumarDias(fin, -7) && r.fecha <= fin).reduce((s, r) => s + carga(r), 0);
   const carga28 = d.asc.filter(r => r.fecha > sumarDias(fin, -28) && r.fecha <= fin).reduce((s, r) => s + carga(r), 0) / 4;
   const variacion = carga28 ? Math.round(100 * (carga7 - carga28) / carga28) : null;
-  const entrenos = d.enPeriodo.filter(r => r.hecho && r.hecho !== 'descanso');
+  const entrenos = sesionesDeDias(d.enPeriodo).filter(x => x.hecho !== 'descanso');
   const horas = entrenos.reduce((s, r) => s + (r.minutos || 0), 0) / 60;
   const totalDias = d.dias.length;
   const mej = { mejorando: 0, estable: 0, sin_mejora: 0 };
@@ -198,7 +205,8 @@ function fichaDia(dia) {
     <span><i class="punto" style="background:${COLOR_NIVEL[v]}"></i>Te levantaste: ${TEXTO_NIVEL[v]} (${v})</span>
     ${m ? `<span>Agudo ${fmt(m.agudo, 2)} · Basal ${fmt(m.basal, 2)}</span><span>Agudo − basal: <b>${conSigno(m.diferencia)}</b></span>` : ''}
     <span>Rendimiento: ${TEXTO_MEJORA[r.mejora] || '–'}${r.sensaciones ? ` · Sensaciones ${r.sensaciones}/5` : ''}</span>
-    ${r.hecho ? `<span>Entreno: ${NOMBRE_TIPO[r.hecho] || r.hecho}${r.minutos ? ` · ${r.minutos} min` : ''}${r.rpe ? ` · dureza ${r.rpe}` : ''}${carga(r) ? ` · carga ${carga(r)}` : ''}</span>` : ''}
+    ${sesionesDe(r).map((x, i, todas) => `<span>${todas.length > 1 ? `${i + 1}ª sesión` : 'Entreno'}: ${NOMBRE_TIPO[x.hecho] || escapar(x.hecho)}${x.minutos ? ` · ${x.minutos} min` : ''}${x.rpe ? ` · dureza ${x.rpe}` : ''}${cargaSes(x) ? ` · carga ${cargaSes(x)}` : ''}</span>`).join('')}
+    ${sesionesDe(r).length > 1 && carga(r) ? `<span>Carga del día: <b>${carga(r)}</b></span>` : ''}
     ${dia.fase ? `<span class="ficha-suave">Fase ${NOMBRE_FASE[dia.fase]}</span>` : ''}`;
 }
 
@@ -306,7 +314,7 @@ function pintarFases(d) {
   const colorFamilia = { fondo: colores.fondo, tempo: colores.tempo, series: colores.series };
   let html = '';
   Object.entries(FASES).forEach(([clave, f]) => {
-    const sesiones = d.enPeriodo.filter(r => r.fase === clave && CALIDAD.includes(familiaDe(r.hecho)));
+    const sesiones = sesionesDeDias(d.enPeriodo).filter(r => r.fase === clave && CALIDAD.includes(r.hecho));
     if (!sesiones.length) return;
     html += `<h3 class="sub-fase"><i style="background:${COLORES_FASE[clave]}"></i>${f.nombre} <span>${sesiones.length} sesiones de calidad</span></h3><div data-fase="${clave}"></div>`;
   });
@@ -316,9 +324,9 @@ function pintarFases(d) {
   Object.entries(FASES).forEach(([clave, f]) => {
     const destino = caja.querySelector(`[data-fase="${clave}"]`);
     if (!destino) return;
-    const sesiones = d.enPeriodo.filter(r => r.fase === clave && CALIDAD.includes(familiaDe(r.hecho)));
+    const sesiones = sesionesDeDias(d.enPeriodo).filter(r => r.fase === clave && CALIDAD.includes(r.hecho));
     barrasHorizontales(destino, CALIDAD.map(t => {
-      const n = sesiones.filter(r => familiaDe(r.hecho) === t).length;
+      const n = sesiones.filter(r => r.hecho === t).length;
       const real = n / sesiones.length;
       return { nombre: t === 'series' ? 'Series' : NOMBRE_TIPO[t], valor: real * 100, objetivo: (f.reparto[t] || 0) * 100, color: colorFamilia[t],
         texto: `${Math.round(real * 100)} % <small>/ ${Math.round((f.reparto[t] || 0) * 100)} %</small>`, detalle: `${n} sesiones` };
@@ -329,9 +337,9 @@ function pintarFases(d) {
 function pintarTipos(d) {
   const colores = COLOR_TIPO[paleta()];
   const filas = TIPOS_CARGA.map(t => {
-    const rs = d.enPeriodo.filter(r => r.hecho === t);
+    const rs = sesionesDeDias(d.enPeriodo).filter(r => r.hecho === t);
     const min = rs.reduce((s, r) => s + (r.minutos || 0), 0);
-    return { t, n: rs.length, min, carga: rs.reduce((s, r) => s + carga(r), 0) };
+    return { t, n: rs.length, min, carga: rs.reduce((s, r) => s + cargaSes(r), 0) };
   }).filter(f => f.n);
   const descansos = d.enPeriodo.filter(r => r.hecho === 'descanso').length;
   barrasHorizontales($('#g-tipos'), filas.map(f => ({
@@ -418,7 +426,10 @@ function pintarCalendarioAnual(d) {
     if (!r) return null;
     if (estado.colorCal === 'readiness') return COLOR_NIVEL[VALOR_PREDISPOSICION[r.predisposicion]];
     if (!r.hecho) return null;
-    return r.hecho === 'descanso' ? 'var(--tenue)' : colores[r.hecho] || null;
+    const c1 = r.hecho === 'descanso' ? 'var(--tenue)' : colores[r.hecho] || null;
+    // doble sesión: la casilla se parte en diagonal con los dos colores
+    const c2 = r.hecho2 ? colores[r.hecho2] : null;
+    return c1 && c2 ? `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)` : c1;
   };
   const inicio = `${anio}-01-01`, fin = `${anio}-12-31`;
   const primerLunes = lunesDe(inicio);
@@ -440,7 +451,7 @@ function pintarCalendarioAnual(d) {
   const cabDias = ['L', '', 'X', '', 'V', '', 'D'].map((t, i) => `<span class="ca-sem" style="grid-row:${i + 2}">${t}</span>`).join('');
 
   const delAnio = d.asc.filter(r => r.fecha.startsWith(anio));
-  const entrenos = delAnio.filter(r => r.hecho && r.hecho !== 'descanso');
+  const entrenos = sesionesDeDias(delAnio).filter(r => r.hecho !== 'descanso');
   const horas = entrenos.reduce((s, r) => s + (r.minutos || 0), 0) / 60;
   $('#cal-anual-resumen').textContent = delAnio.length
     ? `${delAnio.length} días apuntados en ${anio} · ${entrenos.length} entrenos · ${fmt(horas, 1)} h. El calendario muestra el año entero, sin importar el periodo elegido arriba.`
@@ -450,9 +461,10 @@ function pintarCalendarioAnual(d) {
   if (estado.colorCal === 'readiness') {
     leyenda = [5, 4, 3, 2, 1].map(n => `<span><i style="background:${COLOR_NIVEL[n]}"></i>${TEXTO_NIVEL[n]}</span>`).join('');
   } else {
-    const usados = TIPOS_CARGA.filter(t => delAnio.some(r => r.hecho === t));
+    const usados = TIPOS_CARGA.filter(t => delAnio.some(r => hizo(r, [t])));
     leyenda = usados.map(t => `<span><i style="background:${colores[t]}"></i>${NOMBRE_TIPO[t]}</span>`).join('') +
       (delAnio.some(r => r.hecho === 'descanso') ? `<span><i style="background:var(--tenue)"></i>Descanso</span>` : '') +
+      (delAnio.some(r => r.hecho2) ? `<span><i style="background:linear-gradient(135deg, ${colores.fondo} 50%, ${colores.fuerza_inf} 50%)"></i>Doble sesión</span>` : '') +
       '<span><i class="ca-sin"></i>Sin entreno apuntado</span>';
   }
   const cont = $('#g-calendario');
@@ -473,7 +485,7 @@ function aliasUsuario() {
 
 function pintarInforme(d) {
   const r = d.enPeriodo;
-  const entrenos = r.filter(x => x.hecho && x.hecho !== 'descanso');
+  const entrenos = sesionesDeDias(r).filter(x => x.hecho !== 'descanso');
   const minutos = entrenos.reduce((s, x) => s + (x.minutos || 0), 0);
   const cargaTotal = r.reduce((s, x) => s + carga(x), 0);
   const mediaReadiness = r.length ? r.reduce((s, x) => s + VALOR_PREDISPOSICION[x.predisposicion], 0) / r.length : null;
@@ -498,8 +510,8 @@ function pintarInforme(d) {
   }).filter(x => x.dias || x.ses);
 
   const tipos = TIPOS_CARGA.map(t => {
-    const ses = r.filter(x => x.hecho === t);
-    return { t, n: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60, carga: ses.reduce((s, x) => s + carga(x), 0) };
+    const ses = sesionesDeDias(r).filter(x => x.hecho === t);
+    return { t, n: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60, carga: ses.reduce((s, x) => s + cargaSes(x), 0) };
   }).filter(x => x.n);
   const descansos = r.filter(x => x.hecho === 'descanso').length;
 
@@ -552,6 +564,7 @@ const COLUMNAS = [
   ['Fecha', r => r.fecha], ['Readiness', r => TEXTO_NIVEL[VALOR_PREDISPOSICION[r.predisposicion]]],
   ['Rendimiento', r => TEXTO_MEJORA[r.mejora] || ''], ['Sensaciones', r => r.sensaciones ?? ''],
   ['Entreno', r => NOMBRE_TIPO[r.hecho] || ''], ['Minutos', r => r.minutos ?? ''], ['Dureza', r => r.rpe ?? ''],
+  ['2ª sesión', r => NOMBRE_TIPO[r.hecho2] || ''], ['Minutos 2ª', r => r.minutos2 ?? ''], ['Dureza 2ª', r => r.rpe2 ?? ''],
   ['Carga', r => carga(r) || ''], ['Fase', r => NOMBRE_FASE[r.fase] || ''], ['Nota', r => r.nota || '']
 ];
 
