@@ -44,14 +44,6 @@ const AYUDAS = {
       <p>Se propone como <b>doble sesión</b>: la bici por la mañana y la fuerza por la tarde, con al menos 6 horas entre las dos.</p>
       <p>Para que la app sepa cuántas llevas, apunta la sesión como entreno hecho (si ese día ya has apuntado la bici, como 2ª sesión).</p>`
   },
-  afinar: {
-    titulo: 'Afinar la carga',
-    texto: `<p>Dos sesiones de 1 hora a dureza 10 no cansan igual: una contrarreloj de 40 minutos no es lo mismo que series de 30 segundos. Aquí puedes afinarlo. Todo es <b>opcional</b>.</p>
-      <ul><li><b>Respiración</b> (1–10): lo que te ha costado respirar. Sube en los esfuerzos largos y sostenidos, como una contrarreloj.</li>
-      <li><b>Piernas</b> (1–10): lo que te han pesado los músculos. Sube en los sprints, las series muy cortas y la fuerza.</li>
-      <li><b>Minutos en cada zona</b>: los de las 7 zonas de tu calculadora (los ves en tu ciclocomputador o en tu app de entrenos). Si los rellenas, la carga de la sesión sale de aquí y no de minutos × dureza: cada minuto pesa según su zona (Z1 1,5 · Z2 3 · Z3 4,5 · Z4 6 · Z5 7,5 · Z6 9 · Z7 10,5). Así una hora en zona 2 da una carga parecida a una hora a dureza 3.</li></ul>
-      <p>Con la respiración y las piernas, la web de análisis te enseña cada semana tu <b>carga respiratoria</b> y tu <b>carga muscular</b> por separado.</p>`
-  },
   doble: {
     titulo: 'Doble sesión',
     texto: `<p>Algunos días entrenas dos veces, por ejemplo <b>bici por la mañana y fuerza por la tarde</b>. Apunta la primera como siempre y pulsa <b>Añadir 2ª sesión</b> para la otra, con su duración y su dureza.</p>

@@ -691,25 +691,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .con-unidad em { font-style: normal; color: var(--tenue); font-weight: 700; font-size: 0.8rem; }
 .campo em#carga-texto, .campo em.carga-texto { color: var(--acento-osc); }
 /* Doble sesión (v42) */
-/* Afinar la carga (v43): respiración, piernas y minutos por zona (colores de la calculadora) */
-:root { --z1: #94a3b8; --z2: #2563eb; --z3: #059669; --z4: #ca8a04; --z5: #ea580c; --z6: #dc2626; --z7: #9f1239; }
-.afinar { margin-top: 16px; border: 1px dashed var(--borde-fuerte); border-radius: var(--radio-s); padding: 0 12px; }
-.afinar > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 12px 22px 12px 0; cursor: pointer; list-style: none; position: relative; font-weight: 800; font-size: 0.92rem; }
-.afinar > summary::-webkit-details-marker { display: none; }
-.afinar > summary::after { content: ''; position: absolute; right: 4px; top: 50%; width: 7px; height: 7px; margin-top: -5px; border: solid var(--tenue); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.2s; }
-.afinar[open] > summary::after { transform: rotate(-135deg); margin-top: -1px; }
-.afinar > summary small { font-weight: 400; color: var(--tenue); font-size: 0.78rem; }
-.afinar[open] { padding-bottom: 12px; }
-.afinar .campo { margin-top: 10px; }
-.afinar .campo > span em { font-style: normal; font-weight: 400; color: var(--tenue); font-size: 0.78rem; }
-.zonas-min { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 4px; }
-.zona-min { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.zona-min b { width: 100%; text-align: center; border-radius: 7px; padding: 2px 0; background: var(--zona); color: #fff; font-size: 0.72rem; }
-.zona-min input { width: 100%; min-width: 0; padding: 7px 2px; text-align: center; font: inherit; font-size: 0.85rem; border: 1px solid var(--borde); border-radius: 8px; background: var(--tarjeta); color: var(--texto); }
-.zona-min input { -moz-appearance: textfield; appearance: textfield; }
-.zona-min input::-webkit-inner-spin-button, .zona-min input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.zona-min small { font-size: 0.6rem; color: var(--tenue); font-weight: 600; white-space: nowrap; }
-.zonas-min + .pequeno { display: block; margin-top: 6px; }
 .boton-sesion-2 { width: 100%; margin-top: 16px; }
 .boton-sesion-2[hidden] { display: none; }
 .boton-sesion-2 .ico { width: 18px; height: 18px; }

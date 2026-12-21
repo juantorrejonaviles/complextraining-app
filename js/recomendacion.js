@@ -104,55 +104,16 @@ const familia = t => (t === 'series_ext' || t === 'series_int') ? 'series' : t;
 function sesionesDe(r) {
   if (!r) return [];
   const s = [];
-  if (r.hecho) s.push({ hecho: r.hecho, minutos: r.minutos ?? null, rpe: r.rpe ?? null,
-    zonas: zonasValidas(r.zonas), rpeResp: r.rpe_resp ?? null, rpeMusc: r.rpe_musc ?? null });
-  if (r.hecho2) s.push({ hecho: r.hecho2, minutos: r.minutos2 ?? null, rpe: r.rpe2 ?? null,
-    zonas: zonasValidas(r.zonas2), rpeResp: r.rpe_resp2 ?? null, rpeMusc: r.rpe_musc2 ?? null });
+  if (r.hecho) s.push({ hecho: r.hecho, minutos: r.minutos ?? null, rpe: r.rpe ?? null });
+  if (r.hecho2) s.push({ hecho: r.hecho2, minutos: r.minutos2 ?? null, rpe: r.rpe2 ?? null });
   return s;
 }
 /* ¿Ese día hizo alguno de estos tipos de entreno (en cualquiera de sus sesiones)? */
 const hizo = (r, tipos) => sesionesDe(r).some(s => tipos.includes(familia(s.hecho)));
-/*
- * CARGA MÁS FINA (aprobado por Juan, 21-12-2026, v43)
- * Dos sesiones de 1 h a dureza 10 no cansan igual (contrarreloj de 40′ frente a
- * series de 30″). Cada sesión puede llevar, de forma opcional:
- *  - Tiempo en las 7 zonas de la calculadora (minutos en cada una). Si lo hay, la
- *    carga sale de ahí: Σ minutos de la zona × peso. El peso es la zona × 1,5
- *    (1,5 · 3 · 4,5 · 6 · 7,5 · 9 · 10,5) para que la cifra se compare con
- *    minutos × dureza (una hora en zona 2 ≈ una hora a dureza 3).
- *  - Dureza diferenciada: respiración (rpe_resp) y piernas (rpe_musc), de 1 a 10.
- *    Dice qué sistema has castigado: carga respiratoria = minutos × respiración y
- *    carga muscular = minutos × piernas.
- * Sin zonas, la carga sigue siendo minutos × dureza, como en los días antiguos.
- */
-const ZONAS_CARGA = [
-  { n: 'Recuperación', corto: 'Recup.' }, { n: 'Fondo', corto: 'Fondo' }, { n: 'Tempo', corto: 'Tempo' },
-  { n: 'Umbral', corto: 'Umbral' }, { n: 'VO₂máx', corto: 'VO₂' }, { n: 'Anaeróbica', corto: 'Anaer.' },
-  { n: 'Neuromuscular', corto: 'Neurom.' }
-];
-const PESO_ZONA = [1.5, 3, 4.5, 6, 7.5, 9, 10.5];
-/* Lista de 7 minutos (enteros 0–900) con algo dentro, o null. */
-function zonasValidas(z) {
-  if (!Array.isArray(z) || z.length !== 7) return null;
-  const l = z.map(v => (Number.isInteger(v) && v >= 0 && v <= 900 ? v : 0));
-  return l.some(v => v > 0) ? l : null;
-}
-const minutosZonas = z => (z ? z.reduce((a, b) => a + b, 0) : 0);
-/* Minutos de una sesión: los apuntados o, si no hay, la suma de las zonas. */
-const minutosSesion = s => s.minutos || minutosZonas(s.zonas) || 0;
-/* Carga de una sesión: por zonas si las hay; si no, minutos × dureza. */
-function cargaSesion(s) {
-  if (s.zonas) return Math.round(s.zonas.reduce((t, m, i) => t + m * PESO_ZONA[i], 0));
-  return s.minutos && s.rpe ? s.minutos * s.rpe : 0;
-}
-const cargaPorZonas = s => !!s.zonas;
-/* Carga respiratoria y muscular de una sesión (null si no se apuntó esa dureza). */
-const cargaResp = s => (s.rpeResp && minutosSesion(s) ? minutosSesion(s) * s.rpeResp : null);
-const cargaMusc = s => (s.rpeMusc && minutosSesion(s) ? minutosSesion(s) * s.rpeMusc : null);
-/* Carga del día: suma de la carga de cada sesión. */
-const cargaDia = r => sesionesDe(r).reduce((t, s) => t + cargaSesion(s), 0);
+/* Carga del día: suma de minutos × dureza de cada sesión. */
+const cargaDia = r => sesionesDe(r).reduce((t, s) => t + (s.minutos && s.rpe ? s.minutos * s.rpe : 0), 0);
 /* Minutos entrenados del día (sin contar descanso). */
-const minutosDia = r => sesionesDe(r).reduce((t, s) => t + (s.hecho !== 'descanso' ? minutosSesion(s) : 0), 0);
+const minutosDia = r => sesionesDe(r).reduce((t, s) => t + (s.hecho !== 'descanso' ? (s.minutos || 0) : 0), 0);
 const HORAS_ENTRE_SESIONES = 6;
 
 /*
@@ -453,4 +414,4 @@ function consejoCompeticion(dias, metricas, diasDatos = 0) {
   return { titulo, clase: 'fresco', texto: 'Llegas sin fatiga marcada: no necesitas un afinamiento marcado. Mantén la frecuencia, baja un poco el volumen (sobre un 15–20 %), conserva un día de intensidad corto y haz una activación el día antes. Descansar de más también hace perder sensaciones.' };
 }
 
-if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, cargaSesion, zonasValidas, PESO_ZONA, cargaResp, cargaMusc, recomendar, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
+if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, recomendar, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
