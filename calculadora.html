@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f6fb">
-  <meta name="description" content="Calculadora de ley de potencias: tu curva de fatiga, estimaciones por duración y zonas de entrenamiento.">
-  <title>ComplexTraining · Calculadora de ley de potencias</title>
+  <meta name="description" content="Calculadora de zonas y rendimiento: tus zonas de entrenamiento, tu curva de fatiga y lo que podrías sostener en cada duración.">
+  <title>ComplexTraining · Calculadora de zonas y rendimiento</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilos.css?v=46">
-  <link rel="stylesheet" href="css/calculadora.css?v=46">
+  <link rel="stylesheet" href="css/estilos.css?v=47">
+  <link rel="stylesheet" href="css/calculadora.css?v=47">
 </head>
 <body class="pagina-calc">
   <header class="cabecera">
@@ -22,7 +22,7 @@
 
   <main class="ancho-calc">
     <section class="portada-calc">
-      <h2>Tu ley de potencias</h2>
+      <h2>Tus zonas y tu rendimiento</h2>
       <p>Introduce entre 2 y 4 esfuerzos máximos y descubre cuánto rendimiento pierdes cada vez que duplicas la duración, qué podrías sostener en otras duraciones y tus zonas de entrenamiento.</p>
     </section>
 
@@ -103,7 +103,7 @@
 
       <!-- Gráfica -->
       <section class="tarjeta">
-        <div class="titulo-tarjeta"><span data-icono="grafica"></span><h2>Ley de potencias frente a potencia crítica</h2></div>
+        <div class="titulo-tarjeta"><span data-icono="grafica"></span><h2>Tu curva frente a la potencia crítica</h2></div>
         <p class="pequeno" id="n-graf"></p>
         <div class="grafica-calc" id="graf"><div class="tip" id="tip"></div></div>
       </section>
@@ -125,7 +125,7 @@
     <!-- Explicación -->
     <section class="tarjeta texto-calc">
       <div class="titulo-tarjeta"><span data-icono="info"></span><h2>Cómo funciona</h2></div>
-      <p>Cuando alargas un esfuerzo máximo tu rendimiento cae, y en casi todos los deportistas de resistencia cae en una proporción parecida cada vez que la duración se duplica. Eso es una <b>ley de potencias</b>: rendimiento = A · tiempo<sup>B</sup>. El exponente B resume tu resistencia a la fatiga, y aquí lo verás como «porcentaje perdido por duplicación».</p>
+      <p>Cuando alargas un esfuerzo máximo tu rendimiento cae, y en casi todos los deportistas de resistencia cae en una proporción parecida cada vez que la duración se duplica. Con tus esfuerzos dibujamos tu <b>curva de fatiga</b>, y ese porcentaje que pierdes cada vez que duplicas la duración resume tu resistencia: cuanto más bajo, mejor aguantas.</p>
       <h3>Cómo hacer los tests</h3>
       <ul>
         <li>Esfuerzos de verdad máximos y bien repartidos, en condiciones parecidas (terreno, temperatura, descanso previo) y en pocas semanas.</li>
@@ -133,7 +133,7 @@
         <li>Con 3 o 4 esfuerzos la calculadora comprueba si tus datos encajan entre sí; con 2 no puede.</li>
       </ul>
       <h3>Por qué no basta la potencia crítica</h3>
-      <p>El modelo de potencia crítica (CP y W′) describe bien los esfuerzos de unos 2 a 20 minutos, pero da por hecho que podrías sostener la CP sin límite de tiempo. La ley de potencias sigue bajando con las horas, que es lo que pasa en la práctica. Por eso usamos la ley de potencias para estimar duraciones largas y para las zonas.</p>
+      <p>El modelo de potencia crítica (CP y W′) describe bien los esfuerzos de unos 2 a 20 minutos, pero da por hecho que podrías sostener la CP sin límite de tiempo. Tu curva de fatiga sigue bajando con las horas, que es lo que pasa en la práctica. Por eso la usamos para estimar duraciones largas y para las zonas.</p>
       <h3>Límites</h3>
       <p>Fuera de las duraciones de tus tests el modelo extrapola, y las tablas lo marcan. Corriendo, el impacto y el daño muscular hacen que la velocidad caiga más deprisa en las duraciones muy largas de lo que dicen unos tests cortos. Por eso, más allá de tu test más largo, se suma poco a poco una fatiga extra que puedes ver y cambiar en «Ajustes avanzados».</p>
     </section>
@@ -144,7 +144,7 @@
     </footer>
   </main>
 
-  <script src="js/iconos.js?v=46"></script>
-  <script src="js/calculadora.js?v=46"></script>
+  <script src="js/iconos.js?v=47"></script>
+  <script src="js/calculadora.js?v=47"></script>
 </body>
 </html>

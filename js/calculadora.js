@@ -1,4 +1,4 @@
-/* Calculadora de ley de potencias (calculadora.html).
+/* Calculadora de zonas y rendimiento (calculadora.html).
 
    Modelo principal: rendimiento = A · t^B (ajuste por mínimos cuadrados en logaritmos).
    - Ciclismo: rendimiento = potencia (W). Carrera: velocidad (m/s), que se muestra como ritmo.
@@ -63,7 +63,7 @@
       cab: ['', 'Minutos', 'Segundos', 'Vatios'], mag: 'potencia',
       tEst: 'Potencias estimadas', tCP: 'Tu CP y tu W′', lCP: 'Potencia crítica (CP)', lWP: 'W′ (reserva de trabajo)',
       nCP: 'Modelo clásico de 2 parámetros (recta trabajo–tiempo) con tus mismos esfuerzos. Funciona bien entre 2 y 20 minutos; fuera de ahí, tómalo como orientativo.',
-      nGraf: 'Entre 10 y 20 minutos las dos curvas casi coinciden. Al alargar, la de potencia crítica se aplana hacia la CP y la ley de potencias sigue bajando, que es lo que pasa en la realidad. La franja es el rango de tus tests; fuera de ella la curva es más clara porque es una extrapolación.',
+      nGraf: 'Entre 10 y 20 minutos las dos curvas casi coinciden. Al alargar, la de potencia crítica se aplana hacia la CP y tu curva sigue bajando, que es lo que pasa en la realidad. La franja es el rango de tus tests; fuera de ella la curva es más clara porque es una extrapolación.',
       med: 'Potencia', ejeY: 'POTENCIA (W)', crit: 'Potencia crítica',
       kNota: 'En ciclismo no se aplica por defecto (0,00). Súbelo si en pruebas muy largas sueles quedarte por debajo de lo estimado.'
     },
@@ -72,7 +72,7 @@
       cab: ['', 'Metros', 'Minutos', 'Segundos'], mag: 'velocidad',
       tEst: 'Ritmos estimados', tCP: 'Tu VC y tu D′', lCP: 'Velocidad crítica (VC)', lWP: 'D′ (reserva de distancia)',
       nCP: 'Modelo clásico de 2 parámetros (recta distancia–tiempo) con tus mismos esfuerzos. Funciona bien entre 2 y 20 minutos; fuera de ahí, tómalo como orientativo.',
-      nGraf: 'Entre 10 y 20 minutos las dos curvas casi coinciden. Al alargar, la de velocidad crítica se aplana hacia la VC y la ley de potencias sigue empeorando el ritmo, que es lo que pasa en la realidad. La franja es el rango de tus tests; fuera de ella la curva es más clara porque es una extrapolación.',
+      nGraf: 'Entre 10 y 20 minutos las dos curvas casi coinciden. Al alargar, la de velocidad crítica se aplana hacia la VC y tu curva sigue empeorando el ritmo, que es lo que pasa en la realidad. La franja es el rango de tus tests; fuera de ella la curva es más clara porque es una extrapolación.',
       med: 'Ritmo /km', ejeY: 'RITMO (min/km) · más rápido arriba', crit: 'Velocidad crítica',
       kNota: 'En carrera, 0,06 por defecto: más allá de tu test más largo la pérdida por duplicación sube unos 4 puntos, poco a poco, por el impacto y el daño muscular. Ponlo a 0 para extrapolar sin corrección.'
     }
@@ -373,7 +373,7 @@
     const ymax = Math.ceil(vmax / paso) * paso, ymin = Math.max(0, Math.floor(vmin / paso) * paso);
     const Y = bici ? v => mt + ih * (1 - (v - ymin) / (ymax - ymin)) : v => mt + ih * ((v - ymin) / (ymax - ymin));
 
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de tu ley de potencias y del modelo de potencia crítica">`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de tu curva de fatiga y del modelo de potencia crítica">`;
     s += `<rect class="g-franja" x="${X(t0)}" y="${mt}" width="${X(t1) - X(t0)}" height="${ih}"/>`;
     s += `<text class="g-franja-texto" x="${(X(t0) + X(t1)) / 2}" y="${mt + 14}" text-anchor="middle">TUS TESTS</text>`;
     for (let v = ymin; v <= ymax + 1e-9; v += paso) {
@@ -408,7 +408,7 @@
     if (!estrecho) {
       s += `<rect class="g-leyenda" x="${lx}" y="${ly}" width="242" height="${cpOk ? 62 : 38}" rx="10"/>`;
       s += `<line class="g-pl" x1="${lx + 12}" y1="${ly + 19}" x2="${lx + 40}" y2="${ly + 19}" stroke-width="3.5"/>`;
-      s += `<text class="g-leyenda-texto" x="${lx + 48}" y="${ly + 23}">Ley de potencias (tu curva)</text>`;
+      s += `<text class="g-leyenda-texto" x="${lx + 48}" y="${ly + 23}">Tu curva de fatiga</text>`;
       if (cpOk) {
         s += `<line class="g-cp" x1="${lx + 12}" y1="${ly + 43}" x2="${lx + 40}" y2="${ly + 43}" stroke-width="2" stroke-dasharray="7 6"/>`;
         s += `<text class="g-leyenda-texto" x="${lx + 48}" y="${ly + 47}">Modelo ${bici ? 'potencia' : 'velocidad'} crítica</text>`;
@@ -420,7 +420,7 @@
 
     const g = $('graf'), tip = $('tip');
     if (estrecho) {
-      s += `<div class="leyenda-movil"><span><i class="l-pl"></i>Ley de potencias (tu curva)</span>${cpOk ? `<span><i class="l-cp"></i>Modelo ${bici ? 'potencia' : 'velocidad'} crítica</span>` : ''}</div>`;
+      s += `<div class="leyenda-movil"><span><i class="l-pl"></i>Tu curva de fatiga</span>${cpOk ? `<span><i class="l-cp"></i>Modelo ${bici ? 'potencia' : 'velocidad'} crítica</span>` : ''}</div>`;
     }
     g.innerHTML = s;
     g.appendChild(tip);
@@ -430,7 +430,7 @@
       const rect = svg.getBoundingClientRect();
       const xs = (ev.clientX - rect.left) / (rect.width / W);
       const t = tmin * (tmax / tmin) ** Math.min(1, Math.max(0, (xs - ml) / iw));
-      const lPL = bici ? `Ley de potencias: ${fmt(V(t))} W` : `Ley de potencias: ${fmtRitmo(1000 / V(t), true)}`;
+      const lPL = bici ? `Tu curva: ${fmt(V(t))} W` : `Tu curva: ${fmtRitmo(1000 / V(t), true)}`;
       const lCC = !cpOk ? '' : bici ? `${T.crit}: ${fmt(cc.crit + cc.res / t)} W` : `${T.crit}: ${fmtRitmo(1000 / (cc.crit + cc.res / t), true)}`;
       guia.setAttribute('x1', xs); guia.setAttribute('x2', xs); guia.style.display = '';
       tip.innerHTML = `<b>${fmtDur(t)}${nivelExtrap(t, t0, t1) ? ' · extrapolado' : ''}</b><div>${lPL}</div>${lCC ? `<div>${lCC}</div>` : ''}`;
