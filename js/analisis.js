@@ -47,6 +47,9 @@ const escapar = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '
 const conSigno = (v, dec = 2) => v === null || v === undefined ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), dec);
 // Doble sesión (v42): la carga del día es la suma de sus sesiones (cargaDia, en recomendacion.js)
 const carga = r => cargaDia(r);
+/* " · dureza media 5,2" para poner al lado de una carga (vacío si no hay datos). */
+const textoDureza = sesiones => { const m = durezaMedia(sesiones); return m === null ? '' : ` · dureza media ${fmt(m, 1)}`; };
+const textoSeries = t => { const s = resumenSeries(t); return s ? `Series: ${s.lista.join(' · ')} (media ${fmt(s.media, 1)}, máxima ${s.maxima})` : ''; };
 const cargaSes = x => (x.minutos && x.rpe) ? x.minutos * x.rpe : 0;
 /* Todas las sesiones de una lista de días (un día con doble sesión aporta dos). */
 const sesionesDeDias = rs => rs.flatMap(r => sesionesDe(r).map(x => ({ ...x, hecho: familiaDe(x.hecho), fecha: r.fecha, fase: r.fase })));
@@ -66,7 +69,7 @@ function normalizar(r) {
   return {
     fecha: String(r.fecha).slice(0, 10), predisposicion: r.predisposicion, mejora: r.mejora,
     sensaciones: r.sensaciones ?? null, nota: r.nota || '', hecho: familiaDe(r.hecho ?? null),
-    minutos: r.minutos ?? null, rpe: r.rpe ?? null,
+    minutos: r.minutos ?? null, rpe: r.rpe ?? null, series: r.series ?? null, series2: r.series2 ?? null,
     hecho2: familiaDe(r.hecho2 ?? null), minutos2: r.minutos2 ?? null, rpe2: r.rpe2 ?? null, fase: r.fase ?? null
   };
 }
@@ -174,6 +177,7 @@ function pintarKpis(d) {
   const patron = patronSostenido(calcularMetricas(d.asc), UMBRAL_READINESS);
   const fin = d.fin;
   const carga7 = d.asc.filter(r => r.fecha > sumarDias(fin, -7) && r.fecha <= fin).reduce((s, r) => s + carga(r), 0);
+  const dureza7 = durezaMedia(sesionesDeDias(d.asc.filter(r => r.fecha > sumarDias(fin, -7) && r.fecha <= fin)));
   const carga28 = d.asc.filter(r => r.fecha > sumarDias(fin, -28) && r.fecha <= fin).reduce((s, r) => s + carga(r), 0) / 4;
   const variacion = carga28 ? Math.round(100 * (carga7 - carga28) / carga28) : null;
   const entrenos = sesionesDeDias(d.enPeriodo).filter(x => x.hecho !== 'descanso');
@@ -188,8 +192,8 @@ function pintarKpis(d) {
       nivel === 'Alto' ? 'bueno' : nivel === 'Bajo' ? 'malo' : ''),
     kpi('Tendencia', tendencia ? tendencia.titulo : 'Faltan días', tendencia ? `Delta ${conSigno(ultima.deltaDiario)}${ultima.deltaSemanal !== null ? ` · semanal ${conSigno(ultima.deltaSemanal)}` : ''}` : 'Se calcula con al menos 2 días', 'texto'),
     ...(patron ? [kpi('Últimas 4 semanas', patron.titulo, patron.texto, patron.clase === 'fresco' ? 'bueno texto' : 'malo texto')] : []),
-    kpi('Carga últimos 7 días', fmt(carga7, 0), variacion === null ? 'Sin carga en las últimas 4 semanas' :
-      `${variacion >= 0 ? '+' : '−'}${Math.abs(variacion)} % frente a tu media semanal de 4 semanas (${fmt(carga28, 0)})`),
+    kpi('Carga últimos 7 días', fmt(carga7, 0), (dureza7 === null ? '' : `Dureza media ${fmt(dureza7, 1)} · `) + (variacion === null ? 'Sin carga en las últimas 4 semanas' :
+      `${variacion >= 0 ? '+' : '−'}${Math.abs(variacion)} % frente a tu media semanal de 4 semanas (${fmt(carga28, 0)})`)),
     kpi('Entrenos en el periodo', fmt(entrenos.length, 0), `${fmt(horas, 1)} h en total`),
     kpi('Días apuntados', `${Math.round(100 * d.enPeriodo.length / totalDias)} %`, `${d.enPeriodo.length} de ${totalDias} días`),
     kpi('Rendimiento', `${pct('mejorando')} % mejorando`, `${pct('estable')} % estable · ${pct('sin_mejora')} % empeorando`)
@@ -208,7 +212,7 @@ function fichaDia(dia) {
     ${m ? `<span>Agudo ${fmt(m.agudo, 2)} · Basal ${fmt(m.basal, 2)}</span><span>Agudo − basal: <b>${conSigno(m.diferencia)}</b></span>` : ''}
     ${m && m.deltaDiario !== null ? `<span>Delta: <b>${conSigno(m.deltaDiario)}</b>${m.deltaDiario <= -DELTA_FUERTE + 1e-9 ? ' · bajada muy fuerte' : m.deltaDiario > 0 ? ' · recuperándote' : m.deltaDiario < 0 ? ' · fatigándote' : ''}</span>` : ''}
     <span>Rendimiento: ${TEXTO_MEJORA[r.mejora] || '–'}${r.sensaciones ? ` · Sensaciones ${r.sensaciones}/5` : ''}</span>
-    ${sesionesDe(r).map((x, i, todas) => `<span>${todas.length > 1 ? `${i + 1}ª sesión` : 'Entreno'}: ${NOMBRE_TIPO[x.hecho] || escapar(x.hecho)}${x.minutos ? ` · ${x.minutos} min` : ''}${x.rpe ? ` · dureza ${x.rpe}` : ''}${cargaSes(x) ? ` · carga ${cargaSes(x)}` : ''}</span>`).join('')}
+    ${sesionesDe(r).map((x, i, todas) => `<span>${todas.length > 1 ? `${i + 1}ª sesión` : 'Entreno'}: ${NOMBRE_TIPO[x.hecho] || escapar(x.hecho)}${x.minutos ? ` · ${x.minutos} min` : ''}${x.rpe ? ` · dureza ${x.rpe}` : ''}${cargaSes(x) ? ` · carga ${cargaSes(x)}` : ''}</span>${textoSeries(x.series) ? `<span>${textoSeries(x.series)}</span>` : ''}`).join('')}
     ${sesionesDe(r).length > 1 && carga(r) ? `<span>Carga del día: <b>${carga(r)}</b></span>` : ''}
     ${dia.fase ? `<span class="ficha-suave">Fase ${NOMBRE_FASE[dia.fase]}</span>` : ''}`;
 }
@@ -312,7 +316,7 @@ function pintarCarga(d) {
       const s = d.semanas[i];
       const filas = [...usados].reverse().filter(t => s.carga[t])
         .map(t => `<span><i class="punto" style="background:${colores[t]}"></i>${NOMBRE_TIPO[t]}: ${fmt(s.carga[t], 0)}</span>`).join('');
-      return `<b>Semana del ${fechaCorta(s.lunes)}</b><span>Carga total: <b>${fmt(s.cargaTotal, 0)}</b> · ${fmt(s.minutos / 60, 1)} h</span>${filas || '<span class="ficha-suave">Sin entrenos con duración y dureza</span>'}`;
+      return `<b>Semana del ${fechaCorta(s.lunes)}</b><span>Carga total: <b>${fmt(s.cargaTotal, 0)}</b>${textoDureza(sesionesDeDias(s.dias.filter(x => x.r).map(x => x.r)))} · ${fmt(s.minutos / 60, 1)} h</span>${filas || '<span class="ficha-suave">Sin entrenos con duración y dureza</span>'}`;
     }
   });
 }
@@ -347,12 +351,12 @@ function pintarTipos(d) {
   const filas = TIPOS_CARGA.map(t => {
     const rs = sesionesDeDias(d.enPeriodo).filter(r => r.hecho === t);
     const min = rs.reduce((s, r) => s + (r.minutos || 0), 0);
-    return { t, n: rs.length, min, carga: rs.reduce((s, r) => s + cargaSes(r), 0) };
+    return { t, n: rs.length, min, dureza: textoDureza(rs), carga: rs.reduce((s, r) => s + cargaSes(r), 0) };
   }).filter(f => f.n);
   const descansos = d.enPeriodo.filter(r => r.hecho === 'descanso').length;
   barrasHorizontales($('#g-tipos'), filas.map(f => ({
     nombre: NOMBRE_TIPO[f.t], valor: f.min / 60, color: colores[f.t],
-    texto: `${fmt(f.min / 60, 1)} h <small>· ${f.n} ses.</small>`, detalle: `Carga ${fmt(f.carga, 0)}`
+    texto: `${fmt(f.min / 60, 1)} h <small>· ${f.n} ses.${f.dureza ? `<br>${f.dureza.replace(' · dureza media', 'dureza')}` : ''}</small>`, detalle: `Carga ${fmt(f.carga, 0)}${f.dureza}`
   })));
   if (descansos) $('#g-tipos').insertAdjacentHTML('beforeend', `<p class="pequeno nota-suave">Además, ${descansos} día${descansos === 1 ? '' : 's'} de descanso apuntado${descansos === 1 ? '' : 's'}.</p>`);
 }
@@ -519,7 +523,7 @@ function pintarInforme(d) {
 
   const tipos = TIPOS_CARGA.map(t => {
     const ses = sesionesDeDias(r).filter(x => x.hecho === t);
-    return { t, n: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60, carga: ses.reduce((s, x) => s + cargaSes(x), 0) };
+    return { t, n: ses.length, horas: ses.reduce((s, x) => s + (x.minutos || 0), 0) / 60, dureza: durezaMedia(ses), carga: ses.reduce((s, x) => s + cargaSes(x), 0) };
   }).filter(x => x.n);
   const descansos = r.filter(x => x.hecho === 'descanso').length;
 
@@ -530,6 +534,7 @@ function pintarInforme(d) {
       ${dato('Días apuntados', `${r.length} de ${d.dias.length}`)}
       ${dato('Entrenos', `${entrenos.length} · ${fmt(minutos / 60, 1)} h`)}
       ${dato('Carga total', fmt(cargaTotal, 0))}
+      ${dato('Dureza media', durezaMedia(entrenos) === null ? '–' : `${fmt(durezaMedia(entrenos), 1)} / 10`)}
       ${dato('Readiness medio', mediaReadiness ? `${fmt(mediaReadiness, 1)} / 5` : '–')}
       ${dato('Sensaciones medias', mediaSens ? `${fmt(mediaSens, 1)} / 5` : '–')}
       ${dato('Racha más larga', `${mejorRacha} día${mejorRacha === 1 ? '' : 's'}`)}
@@ -541,9 +546,9 @@ function pintarInforme(d) {
     </ul></div><div class="inf-col">
     ${fases.length ? `<table class="inf-tabla"><thead><tr><th>Fase</th><th>Días</th><th>Entrenos</th><th>Horas</th></tr></thead>
       <tbody>${fases.map(x => `<tr><td>${NOMBRE_FASE[x.f]}</td><td>${x.dias}</td><td>${x.ses}</td><td>${fmt(x.horas, 1)}</td></tr>`).join('')}</tbody></table>` : ''}
-    ${tipos.length || descansos ? `<table class="inf-tabla"><thead><tr><th>Entreno</th><th>Sesiones</th><th>Horas</th><th>Carga</th></tr></thead>
-      <tbody>${tipos.map(x => `<tr><td><i class="punto" style="background:${COLOR_TIPO[paleta()][x.t]}"></i>${NOMBRE_TIPO[x.t]}</td><td>${x.n}</td><td>${fmt(x.horas, 1)}</td><td>${fmt(x.carga, 0)}</td></tr>`).join('')}
-      ${descansos ? `<tr><td><i class="punto" style="background:var(--tenue)"></i>Descanso</td><td>${descansos}</td><td>–</td><td>–</td></tr>` : ''}</tbody></table>` : ''}</div>`;
+    ${tipos.length || descansos ? `<table class="inf-tabla"><thead><tr><th>Entreno</th><th>Sesiones</th><th>Horas</th><th>Carga</th><th>Dureza</th></tr></thead>
+      <tbody>${tipos.map(x => `<tr><td><i class="punto" style="background:${COLOR_TIPO[paleta()][x.t]}"></i>${NOMBRE_TIPO[x.t]}</td><td>${x.n}</td><td>${fmt(x.horas, 1)}</td><td>${fmt(x.carga, 0)}</td><td>${x.dureza === null ? '–' : fmt(x.dureza, 1)}</td></tr>`).join('')}
+      ${descansos ? `<tr><td><i class="punto" style="background:var(--tenue)"></i>Descanso</td><td>${descansos}</td><td>–</td><td>–</td><td>–</td></tr>` : ''}</tbody></table>` : ''}</div>`;
 
   const alias = aliasUsuario();
   $('#cabecera-informe').innerHTML = `<b>Informe de la temporada${alias ? ' · ' + escapar(alias) : ''}</b>
@@ -571,8 +576,8 @@ function terminarImpresion() {
 const COLUMNAS = [
   ['Fecha', r => r.fecha], ['Readiness', r => TEXTO_NIVEL[VALOR_PREDISPOSICION[r.predisposicion]]],
   ['Rendimiento', r => TEXTO_MEJORA[r.mejora] || ''], ['Sensaciones', r => r.sensaciones ?? ''],
-  ['Entreno', r => NOMBRE_TIPO[r.hecho] || ''], ['Minutos', r => r.minutos ?? ''], ['Dureza', r => r.rpe ?? ''],
-  ['2ª sesión', r => NOMBRE_TIPO[r.hecho2] || ''], ['Minutos 2ª', r => r.minutos2 ?? ''], ['Dureza 2ª', r => r.rpe2 ?? ''],
+  ['Entreno', r => NOMBRE_TIPO[r.hecho] || ''], ['Minutos', r => r.minutos ?? ''], ['Dureza', r => r.rpe ?? ''], ['Series', r => resumenSeries(r.series)?.lista.join(' - ') ?? ''],
+  ['2ª sesión', r => NOMBRE_TIPO[r.hecho2] || ''], ['Minutos 2ª', r => r.minutos2 ?? ''], ['Dureza 2ª', r => r.rpe2 ?? ''], ['Series 2ª', r => resumenSeries(r.series2)?.lista.join(' - ') ?? ''],
   ['Carga', r => carga(r) || ''], ['Fase', r => NOMBRE_FASE[r.fase] || ''], ['Nota', r => r.nota || '']
 ];
 

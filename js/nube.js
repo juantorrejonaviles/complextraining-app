@@ -19,7 +19,8 @@ const NUBE_CLAVES = {
   alias: 'conplex.alias.v1'                  // alias de la cuenta, para la cabecera
 };
 // hecho2, minutos2 y rpe2: 2ª sesión del día (v42, necesita las columnas de supabase/doble_sesion.sql)
-const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'hecho2', 'minutos2', 'rpe2', 'fase'];
+// series y series2: dureza de cada serie, texto "7 8 9" (v46, necesita supabase/dureza_series.sql)
+const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'hecho2', 'minutos2', 'rpe2', 'series', 'series2', 'fase'];
 const HORA_ANTIGUA = '2000-01-01T00:00:00.000Z'; // registros de antes de existir la nube
 
 let clienteSupabase = null;
@@ -336,6 +337,8 @@ function filaParaSubir(r, userId) {
   fila.rpe = entero(fila.rpe, 1, 10);
   fila.minutos2 = entero(fila.minutos2, 1, 900);
   fila.rpe2 = entero(fila.rpe2, 1, 10);
+  fila.series = seriesValidas(fila.series, fila.hecho);
+  fila.series2 = seriesValidas(fila.series2, fila.hecho2);
   if (!fila.hecho2) { fila.hecho2 = null; fila.minutos2 = null; fila.rpe2 = null; }
   fila.actualizado = r.actualizado || HORA_ANTIGUA;
   return fila;

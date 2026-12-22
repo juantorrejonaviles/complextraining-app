@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/estilos.css?v=45">
+  <link rel="stylesheet" href="css/estilos.css?v=46">
 </head>
 <body>
   <header class="cabecera">
@@ -65,7 +65,7 @@
         <div class="opciones opciones-5" id="opciones-sensaciones"></div>
 
         <h2>Entreno que has hecho <button type="button" class="ayuda" data-ayuda="hecho"></button></h2>
-        <p class="pequeno">Qué hiciste de verdad, cuánto duró y lo duro que fue (1 muy suave, 10 máximo). Toca otra vez para quitarlo.</p>
+        <p class="pequeno">Qué hiciste de verdad, cuánto duró y cómo de duro fue. Toca otra vez para quitarlo.</p>
         <div class="opciones opciones-hecho" id="opciones-hecho"></div>
         <div class="fila-hecho">
           <label class="campo campo-minutos">
@@ -74,7 +74,14 @@
           </label>
           <div class="campo campo-rpe">
             <span>Dureza <em id="carga-texto" class="carga-texto"></em></span>
+            <p class="pequeno pregunta-rpe">¿Cómo de dura ha sido <b>toda la sesión</b>, con calentamiento y vuelta a la calma? 1 = muy suave, 10 = no podías haber hecho más.</p>
             <div class="opciones-rpe" id="opciones-rpe"></div>
+          </div>
+          <div class="campo campo-series" id="campo-series" hidden>
+            <span>Dureza de las series <em>opcional</em> <button type="button" class="ayuda" data-ayuda="series"></button></span>
+            <p class="pequeno">Toca un número por cada serie o bloque, en orden. No cambia la carga.</p>
+            <div class="opciones-rpe" id="opciones-series"></div>
+            <div class="series-apuntadas" id="series-apuntadas" hidden><span class="series-texto" role="status"></span><button type="button" class="boton-texto">Borrar la última</button></div>
           </div>
         </div>
 
@@ -90,8 +97,15 @@
             </label>
             <div class="campo campo-rpe">
               <span>Dureza <em id="carga-texto2" class="carga-texto"></em></span>
+              <p class="pequeno pregunta-rpe">¿Cómo de dura ha sido <b>toda la sesión</b>, con calentamiento y vuelta a la calma? 1 = muy suave, 10 = no podías haber hecho más.</p>
               <div class="opciones-rpe" id="opciones-rpe2"></div>
             </div>
+            <div class="campo campo-series" id="campo-series2" hidden>
+            <span>Dureza de las series <em>opcional</em> <button type="button" class="ayuda" data-ayuda="series"></button></span>
+            <p class="pequeno">Toca un número por cada serie o bloque, en orden. No cambia la carga.</p>
+            <div class="opciones-rpe" id="opciones-series2"></div>
+            <div class="series-apuntadas" id="series-apuntadas2" hidden><span class="series-texto" role="status"></span><button type="button" class="boton-texto">Borrar la última</button></div>
+          </div>
           </div>
           <p class="pequeno carga-dia" id="carga-dia" hidden></p>
           <button type="button" class="boton-texto" id="quitar-sesion-2">Quitar la 2ª sesión</button>
@@ -271,15 +285,15 @@
     <button type="button" class="boton-secundario boton-entendido" data-cerrar>Entendido</button>
   </dialog>
 
-  <script src="js/iconos.js?v=45"></script>
-  <script src="js/metricas.js?v=45"></script>
-  <script src="js/graficas.js?v=45"></script>
-  <script src="js/recomendacion.js?v=45"></script>
-  <script src="js/ayuda.js?v=45"></script>
-  <script src="js/vendor/supabase.js?v=45"></script>
-  <script src="js/config.js?v=45"></script>
-  <script src="js/nube.js?v=45"></script>
-  <script src="js/app.js?v=45"></script>
-  <script src="js/recorrido.js?v=45"></script>
+  <script src="js/iconos.js?v=46"></script>
+  <script src="js/metricas.js?v=46"></script>
+  <script src="js/graficas.js?v=46"></script>
+  <script src="js/recomendacion.js?v=46"></script>
+  <script src="js/ayuda.js?v=46"></script>
+  <script src="js/vendor/supabase.js?v=46"></script>
+  <script src="js/config.js?v=46"></script>
+  <script src="js/nube.js?v=46"></script>
+  <script src="js/app.js?v=46"></script>
+  <script src="js/recorrido.js?v=46"></script>
 </body>
 </html>

@@ -58,13 +58,21 @@ const AYUDAS = {
   },
   hecho: {
     titulo: 'Entreno que has hecho',
-    texto: `<p>Apunta qué hiciste de verdad, cuánto duró y lo duro que fue del 1 (muy suave) al 10 (máximo). Es opcional y se rellena después de entrenar.</p>
-      <p>Para la <b>fuerza</b> funciona igual: cuenta la duración de la sesión y valora la dureza de toda la sesión unos 30 minutos después de acabar.</p>
-      <p>La <b>carga</b> es minutos × dureza (por ejemplo, 90 min a dureza 5 = 450). Así ves en el resumen de la semana cuánto entrenas y si coincide con lo que te recomendaba la app.</p>`
+    texto: `<p>Apunta qué hiciste de verdad, cuánto duró y cómo de duro fue. Es opcional y se rellena después de entrenar.</p>
+      <p>La <b>dureza</b> es la de <b>toda la sesión</b>, con calentamiento y vuelta a la calma: 1 si no te has cansado nada, 10 si no podías haber hecho más. Valórala con calma, <b>entre 30 minutos y 1 hora después</b> de acabar, no por cómo ibas en el peor momento. Si dudas, compárala con otros entrenos tuyos.</p>
+      <p>Para la <b>fuerza</b> funciona igual: cuenta la duración y la dureza de toda la sesión.</p>
+      <p>La <b>carga</b> es minutos × dureza (por ejemplo, 90 min a dureza 5 = 450). Así ves en el resumen de la semana cuánto entrenas y si coincide con lo que te recomendaba la app.</p>
+      <p>Mira siempre la carga <b>junto a la dureza</b>: 4 horas a dureza 3 (720) dan más carga que 1 hora a tope (600), pero no son el mismo estímulo.</p>`
+  },
+  series: {
+    titulo: 'Dureza de las series',
+    texto: `<p>Solo sale en <b>Tempo</b> y <b>Series VO2max</b>, y es opcional. Toca un número por cada serie o bloque, en orden: por ejemplo 7, 8 y 9.</p>
+      <p>Puntúa lo que te ha costado <b>esa serie entera</b>, sin contar el descanso. La app saca la <b>media</b> (cómo de duro ha sido el trabajo) y la <b>máxima</b> (cuánto margen te quedaba en la peor).</p>
+      <p><b>No cambia la carga</b>, que sale de la dureza de toda la sesión. Es normal que las series sean un 9 y la sesión entera un 7.</p>`
   },
   semana: {
     titulo: 'Tus últimos 7 días',
-    texto: `<ul><li><b>Días apuntados:</b> cuántos de los últimos 7 has registrado. Cuantos más, más fiables las medias.</li><li><b>Readiness medio:</b> la media de la semana y si sube o baja frente a la semana anterior.</li><li><b>Cuadrante habitual:</b> en el que más días has estado.</li><li><b>Entrenado:</b> tiempo total y carga (minutos × dureza) de los entrenos que hayas apuntado.</li></ul>`
+    texto: `<ul><li><b>Días apuntados:</b> cuántos de los últimos 7 has registrado. Cuantos más, más fiables las medias.</li><li><b>Readiness medio:</b> la media de la semana y si sube o baja frente a la semana anterior.</li><li><b>Cuadrante habitual:</b> en el que más días has estado.</li><li><b>Entrenado:</b> tiempo total, carga (minutos × dureza) y dureza media de los entrenos que hayas apuntado. En la dureza media pesan más los entrenos más largos.</li></ul>`
   },
   calendario: {
     titulo: 'Calendario',

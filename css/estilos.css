@@ -690,6 +690,13 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .con-unidad input { width: 100%; min-width: 0; }
 .con-unidad em { font-style: normal; color: var(--tenue); font-weight: 700; font-size: 0.8rem; }
 .campo em#carga-texto, .campo em.carga-texto { color: var(--acento-osc); }
+/* Dureza de las series (v46) */
+.pregunta-rpe { margin: 0 0 8px; }
+.campo-series[hidden], .series-apuntadas[hidden] { display: none; }
+.campo-series > .pequeno { margin: 0 0 8px; }
+.series-apuntadas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-top: 8px; }
+.series-apuntadas .series-texto { flex: 1 1 200px; min-width: 0; font-weight: 700; color: var(--acento-osc); }
+.series-apuntadas .boton-texto { margin-top: 0; }
 /* Doble sesión (v42) */
 .boton-sesion-2 { width: 100%; margin-top: 16px; }
 .boton-sesion-2[hidden] { display: none; }

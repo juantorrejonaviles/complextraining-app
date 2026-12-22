@@ -104,14 +104,41 @@ const familia = t => (t === 'series_ext' || t === 'series_int') ? 'series' : t;
 function sesionesDe(r) {
   if (!r) return [];
   const s = [];
-  if (r.hecho) s.push({ hecho: r.hecho, minutos: r.minutos ?? null, rpe: r.rpe ?? null });
-  if (r.hecho2) s.push({ hecho: r.hecho2, minutos: r.minutos2 ?? null, rpe: r.rpe2 ?? null });
+  if (r.hecho) s.push({ hecho: r.hecho, minutos: r.minutos ?? null, rpe: r.rpe ?? null, series: r.series ?? null });
+  if (r.hecho2) s.push({ hecho: r.hecho2, minutos: r.minutos2 ?? null, rpe: r.rpe2 ?? null, series: r.series2 ?? null });
   return s;
 }
 /* ¿Ese día hizo alguno de estos tipos de entreno (en cualquiera de sus sesiones)? */
 const hizo = (r, tipos) => sesionesDe(r).some(s => tipos.includes(familia(s.hecho)));
 /* Carga del día: suma de minutos × dureza de cada sesión. */
 const cargaDia = r => sesionesDe(r).reduce((t, s) => t + (s.minutos && s.rpe ? s.minutos * s.rpe : 0), 0);
+/*
+ * DUREZA MEDIA (v46): dureza de las sesiones ponderada por sus minutos (= carga / minutos).
+ * Se enseña junto a la carga porque la misma carga puede venir de algo largo y suave o corto y duro.
+ * Solo cuentan las sesiones con duración y dureza. Devuelve null si no hay ninguna.
+ */
+function durezaMedia(sesiones) {
+  const s = sesiones.filter(x => x.minutos && x.rpe);
+  const min = s.reduce((t, x) => t + x.minutos, 0);
+  return min ? s.reduce((t, x) => t + x.minutos * x.rpe, 0) / min : null;
+}
+/*
+ * DUREZA DE LAS SERIES (aprobado por Juan, 22-12-2026): opcional, un número del 1 al 10 por serie,
+ * solo en tempo y series. Se guarda como texto ("7 8 9") y NO entra en la carga.
+ */
+const TIPOS_CON_SERIES = ['tempo', 'series'];
+const MAX_SERIES = 30;
+function leerSeries(texto) {
+  if (typeof texto !== 'string' || !/^\s*\d+(\s+\d+)*\s*$/.test(texto)) return [];
+  const n = texto.trim().split(/\s+/).map(Number);
+  return n.length <= MAX_SERIES && n.every(v => v >= 1 && v <= 10) ? n : [];
+}
+/* Texto listo para guardar, o null si no es válido o el entreno no lleva series. */
+const seriesValidas = (texto, hecho) => TIPOS_CON_SERIES.includes(familia(hecho)) ? leerSeries(texto).join(' ') || null : null;
+function resumenSeries(texto) {
+  const n = leerSeries(texto);
+  return n.length ? { lista: n, media: n.reduce((a, b) => a + b, 0) / n.length, maxima: Math.max(...n) } : null;
+}
 /* Minutos entrenados del día (sin contar descanso). */
 const minutosDia = r => sesionesDe(r).reduce((t, s) => t + (s.hecho !== 'descanso' ? (s.minutos || 0) : 0), 0);
 const HORAS_ENTRE_SESIONES = 6;
@@ -414,4 +441,4 @@ function consejoCompeticion(dias, metricas, diasDatos = 0) {
   return { titulo, clase: 'fresco', texto: 'Llegas sin fatiga marcada: no necesitas un afinamiento marcado. Mantén la frecuencia, baja un poco el volumen (sobre un 15–20 %), conserva un día de intensidad corto y haz una activación el día antes. Descansar de más también hace perder sensaciones.' };
 }
 
-if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, recomendar, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
+if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, durezaMedia, seriesValidas, resumenSeries, recomendar, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
