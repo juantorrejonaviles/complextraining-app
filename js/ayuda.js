@@ -103,7 +103,8 @@ const AYUDAS = {
   },
   hoy: {
     titulo: 'Hoy',
-    texto: `<p>Tu readiness de hoy convertido en número: A tope 5, Bien 4, Normal 3, Flojito 2, Fatal 1. Un día suelto dice poco; lo importante son las medias.</p>`
+    texto: `<p>Tu readiness de hoy convertido en número: A tope 5, Bien 4, Normal 3, Flojito 2, Fatal 1. Un día suelto dice poco; lo importante son las medias.</p>
+      <p>Regla práctica: haz como mucho un escalón más de cómo te levantas. Si dudas entre dos niveles no pasa nada: si un día te pasas, al día siguiente lo verás en tu readiness y la app ajustará. Siempre puedes hacer menos de lo que te propone.</p>`
   },
   agudo: {
     titulo: 'Agudo · 7',
@@ -111,7 +112,8 @@ const AYUDAS = {
   },
   basal: {
     titulo: 'Basal · 90',
-    texto: `<p>Media de tus <b>últimos 90 registros</b> (unos 3 meses). Es tu nivel normal: hay gente que suele estar en 3 y gente que suele estar en 4. Por eso la app te compara contigo mismo y no con un número fijo.</p>`
+    texto: `<p>Media de tus <b>últimos 90 registros</b> (unos 3 meses). Es tu nivel normal: hay gente que suele estar en 3 y gente que suele estar en 4. Por eso la app te compara contigo mismo y no con un número fijo.</p>
+      <p>Al principio no es fiable: necesita 1 o 2 meses de datos. Y es normal que cambie un poco con las estaciones: en verano (calor, peor sueño) y con mucho frío suele bajar, y en primavera y otoño sube algo.</p>`
   },
   diferencia: {
     titulo: 'Diferencia (agudo − basal)',

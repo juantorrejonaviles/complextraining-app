@@ -63,7 +63,7 @@ function tendenciaReadiness(m) {
   if (m.diferencia < 0) {
     return delta > 0
       ? { clase: 'recuperando', titulo: delta >= DELTA_FUERTE - 1e-9 ? 'Con fatiga, pero recuperándote rápido' : 'Con fatiga, pero recuperándote', texto: 'Estás por debajo de tu normal, pero vas a mejor: lo que haces te está dejando recuperar. Sigue así unos días más.' }
-      : { clase: 'fatigando', titulo: 'Acumulando fatiga', texto: 'Estás por debajo de tu normal y sigues bajando. Si además te cuesta más mover los mismos vatios, baja la carga ya.' };
+      : { clase: 'fatigando', titulo: 'Acumulando fatiga', texto: 'Estás por debajo de tu normal y sigues bajando. Baja la carga ya: menos días, sesiones más cortas o menos intensidad. Y si puedes, duerme más y quita estrés fuera de la bici.' };
   }
   if (delta >= 0) {
     return { clase: 'fresco', titulo: 'Recuperado y cada vez más fresco', texto: 'Estás por encima de tu normal y subiendo: tienes margen para meter carga.' };
@@ -89,7 +89,7 @@ function patronSostenido(metricas, umbral) {
   const arriba = ventana.filter(m => m.diferencia >= umbral).length / ventana.length;
   const abajo = ventana.filter(m => m.diferencia <= -umbral).length / ventana.length;
   if (arriba >= 0.75) return { clase: 'fresco', titulo: 'Puedes entrenar más duro', texto: `En las últimas 4 semanas has estado casi siempre por encima de tu zona normal (${Math.round(arriba * 100)} % de los días). Estás asimilando bien: puedes subir la carga para seguir mejorando.` };
-  if (abajo >= 0.75) return { clase: 'fatigando', titulo: 'Riesgo de que baje el rendimiento', texto: `En las últimas 4 semanas has estado casi siempre por debajo de tu zona normal (${Math.round(abajo * 100)} % de los días). Si sigues así el rendimiento bajará: quita carga hasta volver a tu zona.` };
+  if (abajo >= 0.75) return { clase: 'fatigando', titulo: 'Riesgo de que baje el rendimiento', texto: `En las últimas 4 semanas has estado casi siempre por debajo de tu zona normal (${Math.round(abajo * 100)} % de los días). Si sigues así el rendimiento bajará: quita carga (menos días, sesiones más cortas o menos intensidad) y, si puedes, duerme más y quita estrés hasta volver a tu zona.` };
   return null;
 }
 

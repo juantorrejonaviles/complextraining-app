@@ -617,7 +617,7 @@ function mostrarMetricasHoy(m, dias, registros, antiguos = false) {
     </div>
     ${antiguos ? `<p class="pequeno nota-aviso">${icono('aviso')}<span>Estas medias todavía incluyen días de antes del parón, así que no saco tendencia. Apunta 7 días seguidos y vuelven a ser fiables.</span></p>` : ''}
     ${!antiguos && huecos ? `<p class="pequeno nota-aviso">${icono('aviso')}<span>Tus últimos ${huecos.registros} registros abarcan ${huecos.dias} días: te faltan ${huecos.faltan}. Las medias cuentan registros, no días, así que apunta cada día para que sean fiables.</span></p>` : ''}
-    ${dias < 14 ? `<p class="pequeno">Llevas ${dias} día${dias === 1 ? '' : 's'} registrado${dias === 1 ? '' : 's'}. El delta aparece desde el día 2 y el semanal desde el día 14. El basal se vuelve fiable con varias semanas de datos.</p>` : ''}`;
+    ${dias < 30 ? `<p class="pequeno">Llevas ${dias} día${dias === 1 ? '' : 's'} registrado${dias === 1 ? '' : 's'}. ${dias < 14 ? 'El delta aparece desde el día 2 y el semanal desde el día 14. ' : ''}Tu basal todavía no es del todo fiable: necesita 1 o 2 meses de datos, así que de momento tómalo como orientativo.</p>` : ''}`;
   caja.hidden = false;
 }
 
@@ -1175,12 +1175,12 @@ function pintarEntrenos() {
   }).join('') + `<article class="entreno tipo-caminar">
       <div class="entreno-cabeza">
         <span class="rec-icono">${icono('caminar')}</span>
-        <div><span class="entreno-nivel">Adaptativo · solo fase Base</span><h3>${ENTRENOS.caminar.titulo}</h3><span class="entreno-zona">${ENTRENOS.caminar.zona}</span></div>
+        <div><span class="entreno-nivel">Adaptativo · fase Base o días Flojito</span><h3>${ENTRENOS.caminar.titulo}</h3><span class="entreno-zona">${ENTRENOS.caminar.zona}</span></div>
       </div>
       <p class="entreno-objetivo">${ENTRENOS.caminar.objetivo}</p>
       <p class="entreno-detalle">${ENTRENOS.caminar.detalle}</p>
       <p class="entreno-cuando"><b>Beneficios:</b> base aeróbica con muy poca fatiga, más uso de las grasas como energía, huesos y tendones más fuertes (la bici no tiene impacto), trabajo de la musculatura que el pedaleo apenas usa, mejor recuperación y menos estrés mental.</p>
-      <p class="entreno-cuando"><b>Cuándo:</b> solo en fase Base, como opción en los días de recuperación o de fondo. Ritmo cómodo, en el que puedas hablar; si hay cuestas, sin ahogarte.</p>
+      <p class="entreno-cuando"><b>Cuándo:</b> en fase Base, como opción en los días de recuperación o de fondo, y en cualquier fase los días que te levantas Flojito. Ritmo cómodo, en el que puedas hablar; si hay cuestas, sin ahogarte.</p>
       <p class="entreno-cuando"><b>Carga:</b> minutos × dureza (1–10) que valoras unos 30 min después de acabar, igual que en la bici.</p>
     </article>` + TIPOS_FUERZA.map(t => {
     const e = ENTRENOS[t];

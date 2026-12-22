@@ -88,7 +88,7 @@ const ENTRENOS = {
     titulo: 'Caminar',
     zona: 'Suave · salida al campo de 1 a 3 h',
     objetivo: 'Sumar horas de base aeróbica sin carga para las piernas ni para la espalda.',
-    detalle: 'Una salida a pie por el campo o la montaña de 1 a 3 horas, a ritmo cómodo en el que puedas hablar. Es un entreno adaptativo: mejora la base aeróbica y la quema de grasas, fortalece huesos, tendones y la musculatura que la bici apenas trabaja, ayuda a recuperar y despeja la cabeza. Solo se propone en fase Base.'
+    detalle: 'Una salida a pie por el campo o la montaña de 1 a 3 horas, a ritmo cómodo en el que puedas hablar. Es un entreno adaptativo: mejora la base aeróbica y la quema de grasas, fortalece huesos, tendones y la musculatura que la bici apenas trabaja, ayuda a recuperar y despeja la cabeza. Se propone en fase Base y, en cualquier fase, los días que te levantas Flojito.'
   }
 };
 
@@ -144,7 +144,9 @@ const minutosDia = r => sesionesDe(r).reduce((t, s) => t + (s.hecho !== 'descans
 const HORAS_ENTRE_SESIONES = 6;
 
 /*
- * CAMINAR (pedido por Juan, 20-12-2026): entreno adaptativo, solo en fase Base.
+ * CAMINAR (pedido por Juan, 20-12-2026): entreno adaptativo, en fase Base.
+ * Desde v48 (22-12-2026) también en cualquier fase los días Flojito: con un 2 vale
+ * un mantenimiento o un paseo.
  * Se ofrece como alternativa en los días suaves o de fondo, nunca como principal.
  */
 const DIAS_CAMINAR = ['recuperacion', 'fondo'];
@@ -364,9 +366,15 @@ function recomendar(hoy, historial, metricas, opciones = {}) {
     aviso += (aviso ? ' ' : '') + `Con ${diasRegistrados} día${diasRegistrados === 1 ? '' : 's'} de datos el cuadrante es orientativo.`;
   }
 
-  // En fase Base, los días suaves o de fondo también vale salir a caminar.
-  if (opciones.fase === 'base' && DIAS_CAMINAR.includes(tipo) && !alternativas.includes('caminar')) {
+  // En fase Base (o cualquier día Flojito), los días suaves o de fondo también vale salir a caminar.
+  if ((opciones.fase === 'base' || hoy.predisposicion === 'flojito') && DIAS_CAMINAR.includes(tipo) && !alternativas.includes('caminar')) {
     alternativas = [...alternativas, 'caminar'];
+  }
+  // Con Normal se pueden hacer series, pero normales: sin test ni sesiones al máximo.
+  if (hoy.predisposicion === 'normal' && (tipo === 'series' || alternativas.includes('series'))) {
+    aviso += (aviso ? ' ' : '') + (tipo === 'series'
+      ? 'Te has levantado Normal: series normales, nada de test ni sesiones al máximo.'
+      : 'Si eliges series, que sean normales: nada de test ni sesiones al máximo.');
   }
   const motivoSeries = '';
   const fuerza = opciones.datosAntiguos ? null : recomendarFuerza(hoy, historial, familia(tipo), cuadrante, opciones.fase, opciones.diasCompeticion);
