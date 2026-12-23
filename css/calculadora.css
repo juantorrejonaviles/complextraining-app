@@ -129,8 +129,9 @@ input.mal { border-color: var(--peligro) !important; background: var(--peligro-s
   .serie-fila .s-quitar { order: 1; justify-self: end; }
   .serie-fila .s-min, .serie-fila .s-seg, .serie-fila .s-w, .serie-fila .s-rpe { order: 2; }
 }
-.serie-actualizar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
-.serie-actualizar .boton-principal { width: auto; margin: 0; }
+.serie-actualizar { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; text-align: center; }
+.serie-actualizar .boton-principal { width: calc((100% - 20px) / 3); min-width: 220px; margin: 0; }
+.serie-actualizar span:empty { display: none; }
 .serie-actualizar span { font-size: 0.88rem; font-weight: 600; color: var(--suave); }
 .serie-actualizar .pendiente + span { color: var(--texto); }
 @media (max-width: 480px) { .serie-actualizar .boton-principal { width: 100%; } }

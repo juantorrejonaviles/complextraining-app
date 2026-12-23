@@ -218,7 +218,7 @@
       return `<div class="serie-fila" data-i="${i}">`
         + `<label class="s-tipo"><span>Tipo de serie</span><select data-c="tipo" aria-label="${et}tipo">${TIPOS_SERIE.map(t => `<option${t === s.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`
         + CAMPOS_SERIE.map(([c, n, mn, mx, ph]) => `<label class="s-${c}"><span>${n}</span><input type="number" inputmode="numeric" data-c="${c}" min="${mn}" max="${mx}" step="1" placeholder="${ph}" value="${s[c]}" aria-label="${et}${n.toLowerCase()}"></label>`).join('')
-        + `<label class="s-rpe"><span>RPE</span><select data-c="rpe" aria-label="${et}RPE"><option value="">1–10</option>${Array.from({ length: 10 }, (_, k) => `<option${String(k + 1) === s.rpe ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></label>`
+        + `<label class="s-rpe"><span>RPE</span><select data-c="rpe" aria-label="${et}RPE"><option value="">—</option>${Array.from({ length: 10 }, (_, k) => `<option${String(k + 1) === s.rpe ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></label>`
         + `<button type="button" class="serie-quitar s-quitar" aria-label="Quitar serie ${i + 1}">${icono('papelera')}</button></div>`;
     }).join('');
     $('serie-mas').disabled = series.length >= S_MAX_FILAS;
