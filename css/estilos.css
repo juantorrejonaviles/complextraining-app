@@ -933,10 +933,14 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 @media (prefers-reduced-motion: reduce) { .recorrido-foco { transition: none; } }
 
 /* Entreno programado para hoy */
-.selector-programado { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; background: none; }
-.selector-programado button { border: 1px solid var(--acento-borde-2); background: var(--acento-suave-2); flex-direction: column; gap: 4px; min-height: 58px; font-size: 0.78rem; line-height: 1.15; }
+.selector-programado { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 0; background: none; } /* la línea que los separa es el fondo de la cartela */
+.selector-programado button { border-radius: 3px; background: var(--acento-suave-2); flex-direction: column; gap: 4px; min-height: 58px; font-size: 0.78rem; line-height: 1.15; }
 .selector-programado button .ico { width: 20px; height: 20px; color: var(--tipo); }
-.selector-programado button.elegida { border-color: var(--tipo); background: var(--tarjeta); box-shadow: 0 0 0 1px var(--tipo), var(--sombra); }
+.selector-programado button:nth-child(1) { border-top-left-radius: 14px; }
+.selector-programado button:nth-child(4) { border-top-right-radius: 14px; }
+.selector-programado button:nth-child(5) { border-bottom-left-radius: 14px; }
+.selector-programado button:nth-child(8) { border-bottom-right-radius: 14px; }
+.selector-programado button.elegida { background: var(--tarjeta); box-shadow: inset 0 0 0 2px var(--tipo); }
 #programado-texto p { margin: 8px 2px 0; color: var(--suave); }
 .valoracion { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 11px 12px; border-radius: 14px; background: color-mix(in srgb, var(--v) 10%, var(--mezcla)); border: 1px solid color-mix(in srgb, var(--v) 35%, var(--mezcla)); font-size: 0.88rem; line-height: 1.45; }
 .valoracion-bien { --v: var(--ok); }
@@ -948,8 +952,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .valoracion > div > b { font-size: 0.96rem; color: color-mix(in srgb, var(--v) 65%, var(--texto)); }
 .valoracion-mejor { margin-top: 3px; color: var(--texto); }
 .programado-rec { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--borde); }
-@media (max-width: 440px) { .selector-programado { gap: 5px; } .selector-programado button { font-size: 0.68rem; padding: 6px 0; letter-spacing: -0.02em; } }
-@media (max-width: 380px) { .selector-programado { gap: 4px; } .selector-programado button { font-size: 0.6rem; } .selector-programado button .ico { width: 18px; height: 18px; } }
+@media (max-width: 440px) { .selector-programado button { font-size: 0.68rem; padding: 6px 2px; letter-spacing: -0.02em; } }
+@media (max-width: 380px) { .selector-programado button { font-size: 0.6rem; } .selector-programado button .ico { width: 18px; height: 18px; } }
 .valoracion-parte, .valoracion-conjunto { display: flex; gap: 7px; align-items: flex-start; margin-top: 4px; }
 .valoracion-parte .ico, .valoracion-conjunto .ico { flex: none; width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.6; }
 .valoracion-parte .ico { color: var(--v); }
