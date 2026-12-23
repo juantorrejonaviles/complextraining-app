@@ -207,10 +207,11 @@ async function borrarCuentaNube() {
   localStorage.removeItem(NUBE_CLAVES.alias);
 }
 
-/* Borra del dispositivo los días y ajustes de la cuenta (no toca la nube ni el tema). */
+/* Borra del dispositivo los días, las series de la calculadora y los ajustes de la cuenta (no toca la nube ni el tema). */
 function borrarDatosLocales() {
   ['registros', 'borrados', 'competicion', 'fase', 'programado', 'ajustesActualizado', 'ultimaSync', 'dueno']
     .forEach(k => localStorage.removeItem(NUBE_CLAVES[k]));
+  localStorage.removeItem(SERIES_CLAVE);
 }
 
 /* Cierra sesión. Antes sube lo pendiente (máx. 5 s); con borrarLocal quita también los datos del dispositivo. */
@@ -229,7 +230,7 @@ async function salirNube({ borrarLocal = false } = {}) {
 /* Pregunta y cierra sesión. Devuelve false si se cancela. */
 async function cerrarSesionPreguntando() {
   if (!confirm('¿Cerrar sesión en este dispositivo?')) return false;
-  const borrar = confirm('¿Borrar también tus días de este dispositivo?\n\n' +
+  const borrar = confirm('¿Borrar también tus días y las series de la calculadora de este dispositivo?\n\n' +
     'Siguen guardados en tu cuenta. Bórralos si este móvil u ordenador lo usa otra persona.\n\n' +
     'Aceptar: borrarlos de aquí · Cancelar: dejarlos');
   await salirNube({ borrarLocal: borrar });
@@ -346,6 +347,22 @@ function filaParaSubir(r, userId) {
   return fila;
 }
 
+/* Series de la curva de potencia: baja las de la cuenta, las fusiona y sube lo más nuevo de este dispositivo. */
+async function sincronizarSeries(c, userId) {
+  const antes = localStorage.getItem(SERIES_CLAVE);
+  const { data, error } = await c.from('series_curva').select('t,tipo,w,rpe,borrado,actualizado').order('t').limit(1000);
+  if (error) throw new Error(traducirError(error));
+  const { final, subir } = fusionarSeries(leerSeriesLocales(), data);
+  if (subir.length) {
+    const filas = subir.map(q => ({ user_id: userId, t: q.t, tipo: q.tipo ?? null, w: q.w ?? null, rpe: q.rpe ?? null, borrado: q.borrado, actualizado: q.actualizado }));
+    const { error: e2 } = await c.from('series_curva').upsert(filas, { onConflict: 'user_id,t' });
+    if (e2) throw new Error(traducirError(e2));
+  }
+  // si se ha tocado algo mientras tanto no se pisa: otra vuelta en un momento
+  if (localStorage.getItem(SERIES_CLAVE) !== antes) avisarCambioNube();
+  else guardarSeriesLocales({ series: final, borradas: {} });
+}
+
 /* ---------- Sincronización completa ---------- */
 
 let sincronizando = null;
@@ -356,6 +373,7 @@ async function sincronizarNube() {
     const usuario = await usuarioNube();
     if (!usuario) return { estado: 'sin-sesion' };
     const c = clienteNube();
+    migrarSeriesAntiguas();
 
     // 0. Si los datos de este dispositivo son de OTRA cuenta (ya están en su nube), no se mezclan:
     //    se quitan de aquí y se cargan los de la cuenta que acaba de entrar.
@@ -408,7 +426,11 @@ async function sincronizarNube() {
 
     localStorage.setItem(NUBE_CLAVES.ultimaSync, new Date().toISOString());
     localStorage.setItem(NUBE_CLAVES.dueno, usuario.id);
-    return { estado: 'ok', subidos: subir.length, cambiosLocales: otraCuenta || (!tocadoMientras && textoLocal !== despues) || ajustesCambiados };
+
+    // 3. Series de la calculadora. Va al final y aparte: si falla, los días ya están a salvo.
+    let errorSeries = null;
+    try { await sincronizarSeries(c, usuario.id); } catch (e) { errorSeries = e; }
+    return { estado: 'ok', errorSeries, subidos: subir.length, cambiosLocales: otraCuenta || (!tocadoMientras && textoLocal !== despues) || ajustesCambiados };
   })();
   try {
     return await sincronizando;

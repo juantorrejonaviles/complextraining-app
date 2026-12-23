@@ -133,6 +133,9 @@ input.mal, .serie-fila select.mal { border-color: var(--peligro) !important; bac
 .tabla-series td:last-child { width: 48px; padding-left: 0; padding-right: 0; }
 .curva-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .curva-acciones .boton-secundario { flex: 0 1 auto; padding: 10px 16px; }
+.curva-cuenta { margin: 12px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--suave); }
+.curva-cuenta a { color: var(--acento-osc); }
+.curva-cuenta:empty { display: none; }
 .serie-actualizar { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; text-align: center; }
 .serie-actualizar .boton-principal { width: calc((100% - 20px) / 3); min-width: 220px; margin: 0; }
 .serie-actualizar span:empty { display: none; }

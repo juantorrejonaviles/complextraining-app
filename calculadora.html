@@ -7,8 +7,8 @@
   <meta name="description" content="Calculadora de zonas y rendimiento: tus zonas de entrenamiento, tu curva de fatiga y lo que podrías sostener en cada duración.">
   <title>ComplexTraining · Calculadora de zonas y rendimiento</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilos.css?v=55">
-  <link rel="stylesheet" href="css/calculadora.css?v=55">
+  <link rel="stylesheet" href="css/estilos.css?v=56">
+  <link rel="stylesheet" href="css/calculadora.css?v=56">
 </head>
 <body class="pagina-calc">
   <header class="cabecera">
@@ -149,6 +149,7 @@
         <button type="button" class="boton-secundario" id="curva-deshacer">Deshacer el borrado</button>
       </div>
       <p class="leyenda" id="ley-series"></p>
+      <p class="curva-cuenta" id="curva-cuenta" role="status"></p>
     </section>
 
     <!-- Explicación -->
@@ -169,11 +170,16 @@
 
     <footer class="pie">
       <p><b>Tú eres el protagonista.</b> Son estimaciones de un modelo: tus sensaciones y tu entrenador mandan. No es consejo médico.</p>
-      <p>Los datos que escribes aquí se quedan en tu navegador: no se envían a ningún sitio.</p>
+      <p>Lo que escribes aquí se queda en tu navegador. Solo la curva de tus series se guarda también en tu cuenta, si has entrado en ella.</p>
     </footer>
   </main>
 
-  <script src="js/iconos.js?v=55"></script>
-  <script src="js/calculadora.js?v=55"></script>
+  <script src="js/iconos.js?v=56"></script>
+  <script src="js/vendor/supabase.js?v=56"></script>
+  <script src="js/config.js?v=56"></script>
+  <script src="js/recomendacion.js?v=56"></script>
+  <script src="js/series.js?v=56"></script>
+  <script src="js/nube.js?v=56"></script>
+  <script src="js/calculadora.js?v=56"></script>
 </body>
 </html>

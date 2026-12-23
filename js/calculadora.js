@@ -8,7 +8,8 @@
    - Modelo de comparación: potencia crítica de 2 parámetros (recta trabajo–tiempo).
    - Zonas: los límites son lo que la curva estima para 12 h, 4 h, 1 h, 15′, 5′ y 30″ (7 zonas, como en la app).
    - Series con RPE (solo ciclismo): se dibujan sobre la curva de potencias estimadas. No entran en ningún cálculo del modelo.
-   Nada se envía a ningún servidor; los datos se guardan solo en este navegador (CALC_CLAVE). */
+   Los datos se guardan en este navegador (CALC_CLAVE). Solo las series de la curva van además a la cuenta,
+   si se ha iniciado sesión (series.js y nube.js). */
 
 (function () {
   'use strict';
@@ -88,10 +89,8 @@
   const ATRIB = { min: [0, 600, 'min'], seg: [0, 59, 'seg'], pot: [1, 2500, 'W'], met: [0, 300000, 'm'] };
 
   // Series con RPE. Solo se comparan con la curva las que duran entre 1 min y 2 h, como las potencias estimadas.
-  const S_MIN = 5, S_MAX = 36000, S_MAX_FILAS = 20, S_MAX_CURVA = 300;
-  const TIPOS_SERIE = ['Fondo', 'Tempo', 'Umbral', 'VO₂máx', 'Anaeróbica', 'Sprint', 'Otra'];
+  const S_MIN = SERIES_T_MIN, S_MAX = SERIES_T_MAX, S_MAX_FILAS = 20;
   const CAMPOS_SERIE = [['min', 'Minutos', 0, 600, 'min'], ['seg', 'Segundos', 0, 59, 'seg'], ['w', 'Vatios máx.', 1, 2500, 'W']];
-  const EJEMPLO_SERIES = [['VO₂máx', 3, 0, 500, 9], ['Umbral', 10, 0, 430, 7], ['Tempo', 20, 0, 380, 6], ['Fondo', 90, 0, 290, 3]];
 
   /* ---------- estado (se guarda en este navegador) ---------- */
   let modo = 'bici';
@@ -100,10 +99,10 @@
   const serieVacia = () => ({ tipo: 'VO₂máx', min: '', seg: '', w: '', rpe: '' });
   let series = [serieVacia()];   // lo escrito en la cartela
   let enCurva = [];              // las series registradas en la curva, una por duración
-  let enCurvaAntes = null;       // la curva antes del último borrado, para poder deshacerlo
+  let quitadas = null;           // las series del último borrado, para poder deshacerlo
 
   function guardar() {
-    try { localStorage.setItem(CALC_CLAVE, JSON.stringify({ modo, k: kModo, v: valores, series, enCurva, peso: $('peso').value, fc: $('fcmax').value })); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem(CALC_CLAVE, JSON.stringify({ modo, k: kModo, v: valores, series, peso: $('peso').value, fc: $('fcmax').value })); } catch { /* sin almacenamiento */ }
   }
   function cargar() {
     try {
@@ -119,11 +118,6 @@
           if (TIPOS_SERIE.includes(x?.tipo)) limpia.tipo = x.tipo;
           return limpia;
         });
-      }
-      if (Array.isArray(s.enCurva)) {
-        const validas = s.enCurva.slice(0, S_MAX_CURVA).filter(q => TIPOS_SERIE.includes(q?.tipo) && [q.t, q.w, q.rpe].every(Number.isFinite)
-          && q.t >= S_MIN && q.t <= S_MAX && q.w > 0 && q.w <= 2500 && q.rpe >= 1 && q.rpe <= 10);
-        enCurva = unirSeries([], validas.sort((a, b) => a.w - b.w));
       }
       // hasta la v54 lo registrado seguía escrito en la cartela: se quita de ahí lo que ya está en la curva
       const registrada = x => enCurva.some(q => q.tipo === x.tipo && q.t === Number(x.min) * 60 + Number(x.seg) && q.w === Number(x.w) && q.rpe === Number(x.rpe));
@@ -256,19 +250,13 @@
     return { buenas, filasBuenas, ojo };
   }
 
-  // La curva de las series se va formando: cada serie nueva se añade y, si ya había una de ese mismo tiempo, la sustituye.
-  function unirSeries(actuales, nuevas) {
-    const porTiempo = new Map(actuales.map(q => [q.t, q]));
-    nuevas.forEach(q => porTiempo.set(q.t, q));
-    return [...porTiempo.values()].sort((a, b) => a.t - b.t).slice(0, S_MAX_CURVA);
-  }
   // «Actualizar curva»: pasa a la curva solo lo escrito en la cartela; lo demás se queda como estaba.
   function pasarACurva() {
     const { buenas, filasBuenas } = leerSeries();
     // si se escriben a la vez dos series del mismo tiempo, cuenta la de más vatios
     const nuevas = unirSeries([], buenas.sort((a, b) => a.w - b.w));
-    const cambiadas = nuevas.filter(q => enCurva.some(x => x.t === q.t)).length, anadidas = nuevas.length - cambiadas;
-    if (nuevas.length) { enCurva = unirSeries(enCurva, nuevas); enCurvaAntes = null; }
+    const cambiadas = nuevas.filter(q => enCurva.some(x => x.t === q.t && !x.ejemplo)).length, anadidas = nuevas.length - cambiadas;
+    if (nuevas.length) { apuntarSeries(nuevas); enCurva = leerSeriesLocales().series; quitadas = null; avisarCambioNube(); }
     series = series.filter(x => !filasBuenas.includes(x));
     if (!series.length) series = [serieVacia()];
     construirSeries();
@@ -485,7 +473,7 @@
       + (pasadas ? ' Si una serie pasa del 100 %, tus esfuerzos máximos seguramente se han quedado cortos: conviene repetirlos.' : '')
       + (orden.some(s => !comparable(s.t)) ? ' Las series de menos de 1 minuto o más de 2 horas no se comparan.' : '');
     $('curva-borrar').style.display = orden.length ? '' : 'none';
-    $('curva-deshacer').style.display = enCurvaAntes ? '' : 'none';
+    $('curva-deshacer').style.display = quitadas ? '' : 'none';
   }
 
   function dibujarPotencia(curva, orden) {
@@ -732,22 +720,19 @@
     $('series-filas').lastElementChild.querySelector('select').focus();
   });
   $('serie-ejemplo').addEventListener('click', () => {
-    series = EJEMPLO_SERIES.map(([tipo, min, seg, w, rpe]) => ({ tipo, min: String(min), seg: String(seg), w: String(w), rpe: String(rpe) }));
-    construirSeries(); pasarACurva();
+    apuntarSeries(EJEMPLO_SERIES.map(q => ({ ...q, ejemplo: true })));
+    repintarCurva();
+    pintarEstado('Son series de ejemplo: se quitarán solas cuando apuntes la primera tuya.');
   });
-  const quitarDeCurva = quedan => {
-    enCurvaAntes = enCurva; enCurva = quedan;
-    calcular(); pintarBotonEjemplo(); pintarEstado();
-  };
+  // tras quitar, deshacer o sincronizar: repinta la curva sin tocar lo que se esté escribiendo en la cartela
+  const repintarCurva = () => { enCurva = leerSeriesLocales().series; calcular(); pintarBotonEjemplo(); pintarEstado(); };
+  const quitarDeCurva = tiempos => { quitadas = quitarSeries(tiempos); repintarCurva(); avisarCambioNube(); };
   $('tabla-series').addEventListener('click', e => {
     const boton = e.target.closest('.serie-quitar');
-    if (boton) quitarDeCurva(enCurva.filter(q => q.t !== Number(boton.dataset.t)));
+    if (boton) quitarDeCurva([Number(boton.dataset.t)]);
   });
-  $('curva-borrar').addEventListener('click', () => quitarDeCurva([]));
-  $('curva-deshacer').addEventListener('click', () => {
-    enCurva = enCurvaAntes; enCurvaAntes = null;
-    calcular(); pintarBotonEjemplo(); pintarEstado();
-  });
+  $('curva-borrar').addEventListener('click', () => quitarDeCurva(enCurva.map(q => q.t)));
+  $('curva-deshacer').addEventListener('click', () => { apuntarSeries(quitadas); quitadas = null; repintarCurva(); avisarCambioNube(); });
   $('serie-actualizar').addEventListener('click', pasarACurva);
   $('cambiar-tema').addEventListener('click', () => {
     const actual = localStorage.getItem(CLAVE_TEMA) || 'auto';
@@ -774,9 +759,27 @@
   if (typeof insertarDefsIconos === 'function') insertarDefsIconos();
   ponerIconos();
   aplicarTema();
+  migrarSeriesAntiguas();
+  enCurva = leerSeriesLocales().series;
   cargar();
   construirSeries();
   pintarEstado();
   aplicarModo(modo);
+
+  // cuenta: la curva se sincroniza al entrar, al volver a la página y tras cada cambio
+  const pintarCuenta = html => { $('curva-cuenta').innerHTML = html; };
+  const sinCuenta = 'Tu curva se guarda solo en este navegador. <a href="index.html">Entra en tu cuenta</a> para verla en todos tus dispositivos.';
+  alTerminarSincronizacion = (r, error) => {
+    if (r?.estado === 'sin-sesion') { pintarCuenta(sinCuenta); return; }
+    if (r) repintarCurva();
+    pintarCuenta(error || r?.errorSeries
+      ? 'No se ha podido guardar en tu cuenta. Tu curva sigue en este navegador y se volverá a intentar.'
+      : 'Tu curva está guardada en tu cuenta.');
+  };
+  if (nubeConfigurada()) {
+    sincronizarYAvisar();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) avisarCambioNube(); });
+  } else pintarCuenta('Tu curva se guarda solo en este navegador.');
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
