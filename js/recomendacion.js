@@ -312,6 +312,9 @@ function recomendarFuerza(hoy, historial, tipo, cuadrante, fase, diasCompeticion
   };
 }
 
+/* Lo más duro que se puede hacer según cómo te levantas. */
+const TOPES = { fatal: 'recuperacion', flojito: 'fondo', normal: 'series', bien: 'series', a_tope: 'series' };
+
 function recomendar(hoy, historial, metricas, opciones = {}) {
   const diasRegistrados = historial.length + 1;
   const nivel = metricas ? nivelReadiness(metricas.diferencia) : 'normal';
@@ -319,7 +322,7 @@ function recomendar(hoy, historial, metricas, opciones = {}) {
   const info = opciones.datosAntiguos ? POR_SENSACION[hoy.predisposicion] : CUADRANTES[cuadrante];
 
   // Las sensaciones de hoy mandan: ponen un tope al entreno del cuadrante.
-  const tope = { fatal: 'recuperacion', flojito: 'fondo', normal: 'series', bien: 'series', a_tope: 'series' }[hoy.predisposicion];
+  const tope = TOPES[hoy.predisposicion];
   let tipo = info.entreno;
   let aviso = '';
   if (ORDEN_INTENSIDAD.indexOf(tipo) > ORDEN_INTENSIDAD.indexOf(tope)) {
@@ -396,6 +399,119 @@ function recomendar(hoy, historial, metricas, opciones = {}) {
 }
 
 /*
+ * ENTRENO PROGRAMADO (pedido por Juan, 23-12-2026)
+ * Eliges lo que tienes programado para hoy y la app dice si es adecuado. No cambia
+ * la recomendación: la compara con lo programado, con las mismas reglas de siempre.
+ *   "bien"    -> es lo recomendado, otra opción válida hoy o algo más suave
+ *   "cuidado" -> se puede hacer, pero con cambios (más corto, más suave u otro día mejor)
+ *   "no"      -> pasa del tope de cómo te has levantado o vas cargado (readiness bajo)
+ * Devuelve { nivel, tipo, titulo, texto, mejor } ("mejor": el entreno que lo sustituye, o null).
+ */
+function valorarProgramado(programado, hoy, historial, metricas, rec, opciones = {}) {
+  if (!ENTRENOS[programado] || !rec) return null;
+  const nombre = t => ENTRENOS[t].titulo.toLowerCase().replace('vo2max', 'VO2max');
+  const num = v => v.toFixed(1).replace('.', ',');
+  const comoTeLevantas = { fatal: 'Fatal', flojito: 'Flojito', normal: 'Normal', bien: 'Bien', a_tope: 'A tope' }[hoy.predisposicion];
+  const flojo = ['fatal', 'flojito'].includes(hoy.predisposicion);
+  const conMatriz = !rec.sinMatriz && !!metricas;
+  const cargado = conMatriz && nivelReadiness(metricas.diferencia) === 'bajo';
+  // delta (cambio de un día a otro): desde −0,2 es una bajada acusada y desde −0,3 muy fuerte
+  const caida = conMatriz && metricas.deltaDiario !== null && metricas.deltaDiario <= -DELTA_NORMAL + 1e-9;
+  const caidaFuerte = caida && metricas.deltaDiario <= -DELTA_FUERTE + 1e-9;
+  const ayer = historial.find(x => x.fecha && diasHasta(x.fecha, hoy.fecha) === 1);
+  const textoCargado = cargado
+    ? `Tu media de la semana (${num(metricas.agudo)}) está ${num(-metricas.diferencia)} por debajo de tu normal (${num(metricas.basal)}): vas cargado.` : '';
+  const textoCaida = caida ? `Tu readiness ha caído ${num(-metricas.deltaDiario)} de un día para otro, una bajada ${caidaFuerte ? 'muy fuerte' : 'acusada'}.` : '';
+  const r = (nivel, texto, mejor = null) => ({
+    nivel, tipo: programado, mejor, texto,
+    titulo: { bien: 'Adecuado para hoy', cuidado: 'Puedes, pero con cuidado', no: 'No es adecuado hoy' }[nivel]
+  });
+
+  if (programado === 'descanso') {
+    return r('bien', rec.tipo === 'descanso' ? 'Es justo lo que te conviene hoy.' : `Descansar siempre vale. Si te apetece moverte, hoy podrías hacer ${nombre(rec.tipo)}.`);
+  }
+
+  if (programado === 'fuerza_sup' || programado === 'fuerza_inf') {
+    const FUERZA = ['fuerza_sup', 'fuerza_inf'];
+    if (flojo) return r('no', `Te has levantado ${comoTeLevantas}: la fuerza, mejor otro día.`, rec.tipo);
+    if (rec.tipo === 'descanso') return r('no', `${textoCargado} Además tu rendimiento empeora: hoy toca descansar.`, 'descanso');
+    const comp = opciones.diasCompeticion;
+    if (programado === 'fuerza_inf' && comp !== null && comp !== undefined && comp >= 0 && comp <= 3) {
+      return r('no', 'Compites en pocos días: nada de piernas.', 'fuerza_sup');
+    }
+    if (hizo(ayer, FUERZA)) return r('cuidado', 'Ayer ya hiciste fuerza. Mejor deja un día entre medias.', rec.tipo);
+    if (cargado || caida) return r('cuidado', `${textoCargado || textoCaida} Si la haces, menos peso y menos series de lo habitual.`);
+    return r('bien', programado === 'fuerza_inf' ? 'Estás para hacerla. Cuenta con que mañana no tocará intensidad en la bici.' : 'Estás para hacerla y apenas cansa las piernas.');
+  }
+
+  if (programado === 'caminar') {
+    if (rec.tipo === 'descanso' || hoy.predisposicion === 'fatal') return r('cuidado', 'Hoy lo mejor es descansar. Si sales, que sea un paseo corto y muy tranquilo.', rec.tipo);
+    return r('bien', cargado ? `${textoCargado} Un paseo tranquilo te viene bien para recuperar.` : 'Suma base sin cargar las piernas.');
+  }
+
+  const idx = t => ORDEN_INTENSIDAD.indexOf(t);
+  const tope = TOPES[hoy.predisposicion];
+  const intenso = ['tempo', 'series'].includes(programado);
+  if (idx(programado) > idx(tope)) {
+    return r('no', `Te has levantado ${comoTeLevantas}: hoy, como mucho, ${nombre(tope)}.${textoCargado ? ' ' + textoCargado : ''}`, rec.tipo);
+  }
+  const permitido = programado === rec.tipo || rec.alternativas.includes(programado);
+  if (!permitido && idx(programado) > idx(rec.tipo)) {
+    if (cargado) return r('no', `${textoCargado} Déjalo para cuando te recuperes.`, rec.tipo);
+    return r('cuidado', rec.sinMatriz
+      ? 'Vuelves tras varios días sin apuntar: mejor empezar por algo más suave.'
+      : hoy.mejora === 'sin_mejora'
+        ? 'Tu readiness es normal, pero tu rendimiento empeora: mejor algo más suave hoy.'
+        : 'Tu readiness lo aguanta, pero estás mejorando con lo que haces: no hace falta apretar tanto.', rec.tipo);
+  }
+  if (intenso && hizo(ayer, ['fuerza_inf'])) return r('cuidado', 'Ayer hiciste fuerza de piernas: mejor deja la intensidad para otro día.', rec.tipo);
+  if (intenso && caida) return r('cuidado', `${textoCaida} Si lo haces, más corto y sin apretar al máximo.`, rec.tipo === programado ? null : rec.tipo);
+  const sinTest = programado === 'series' && hoy.predisposicion === 'normal' ? ' Series normales, nada de test ni ir al máximo.' : '';
+  if (programado === rec.tipo) return r('bien', `Coincide con lo que te recomienda la app.${sinTest}`);
+  if (permitido) return r('bien', `Es una de las opciones que valen hoy.${sinTest}`);
+  return r('bien', `Es más suave de lo que podrías hacer hoy, y siempre se puede hacer menos. Si te ves con ganas, hoy cabe ${nombre(rec.tipo)}.`);
+}
+
+/*
+ * UNO O DOS ENTRENOS PROGRAMADOS (doble sesión, pedido por Juan el 23-12-2026).
+ * Valora cada sesión por separado y, si son dos, también la combinación:
+ *   - con Flojito o Fatal, o si vas cargado, mejor una sola;
+ *   - dos sesiones de intensidad, o intensidad y piernas el mismo día, con cuidado.
+ * Si una es adecuada y la otra no, propone hacer solo la adecuada ("solo").
+ * Devuelve { nivel, titulo, tipos, partes, conjunto, solo }.
+ */
+function valorarDia(tipos, hoy, historial, metricas, rec, opciones = {}) {
+  const partes = tipos.map(t => valorarProgramado(t, hoy, historial, metricas, rec, opciones)).filter(Boolean);
+  if (!partes.length) return null;
+  if (partes.length === 1) return { nivel: partes[0].nivel, titulo: partes[0].titulo, tipos, partes, conjunto: '', solo: null };
+
+  const ORDEN = ['bien', 'cuidado', 'no'];
+  const niveles = partes.map(p => p.nivel);
+  const buenas = partes.filter(p => p.nivel !== 'no');
+  if (buenas.length === 1) {
+    return { nivel: 'cuidado', titulo: `Haz solo una: ${ENTRENOS[buenas[0].tipo].titulo}`, tipos, partes, conjunto: '', solo: buenas[0].tipo };
+  }
+  const intensas = tipos.filter(t => ['tempo', 'series'].includes(t)).length;
+  const cargado = !rec.sinMatriz && !!metricas && nivelReadiness(metricas.diferencia) === 'bajo';
+  let conjunto = '', nivelConjunto = 'cuidado';
+  if (!buenas.length) nivelConjunto = 'no';
+  else if (['fatal', 'flojito'].includes(hoy.predisposicion)) conjunto = 'Con el día que tienes, mejor una sola sesión: elige la que más te apetezca.';
+  else if (cargado) conjunto = 'Vas cargado: mejor una sola sesión hoy.';
+  else if (intensas === 2) conjunto = 'Dos sesiones de intensidad el mismo día es mucho: mejor deja una para otro día.';
+  else if (intensas && tipos.includes('fuerza_inf')) conjunto = 'Intensidad y piernas el mismo día cargan mucho: mejor cambia las piernas por fuerza superior.';
+  else {
+    nivelConjunto = 'bien';
+    const hayFuerza = tipos.some(t => t.startsWith('fuerza')), hayOtra = tipos.some(t => !t.startsWith('fuerza'));
+    conjunto = hayFuerza && hayOtra
+      ? `Deja al menos ${HORAS_ENTRE_SESIONES} h entre las dos, con la fuerza por la tarde.`
+      : `Deja al menos ${HORAS_ENTRE_SESIONES} h entre las dos.`;
+  }
+  const nivel = ORDEN[Math.max(ORDEN.indexOf(nivelConjunto), ...niveles.map(n => ORDEN.indexOf(n)))];
+  const titulo = { bien: 'Doble sesión adecuada para hoy', cuidado: 'Puedes, pero con cuidado', no: 'Ninguna de las dos es adecuada hoy' }[nivel];
+  return { nivel, titulo, tipos, partes, conjunto, solo: null };
+}
+
+/*
  * AFINAMIENTO ANTES DE COMPETIR. El tapering solo hace falta si llegas con
  * fatiga; se decide con el readiness agudo frente al basal. En ciclismo más de
  * una semana es raro y más de dos, excesivo. Se baja el volumen y se mantiene
@@ -449,4 +565,4 @@ function consejoCompeticion(dias, metricas, diasDatos = 0) {
   return { titulo, clase: 'fresco', texto: 'Llegas sin fatiga marcada: no necesitas un afinamiento marcado. Mantén la frecuencia, baja un poco el volumen (sobre un 15–20 %), conserva un día de intensidad corto y haz una activación el día antes. Descansar de más también hace perder sensaciones.' };
 }
 
-if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, durezaMedia, seriesValidas, resumenSeries, recomendar, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
+if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, durezaMedia, seriesValidas, resumenSeries, recomendar, valorarProgramado, valorarDia, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };

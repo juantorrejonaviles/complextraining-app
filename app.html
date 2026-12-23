@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/estilos.css?v=48">
+  <link rel="stylesheet" href="css/estilos.css?v=49">
 </head>
 <body>
   <header class="cabecera">
@@ -32,10 +32,18 @@
     <section id="vista-hoy" class="vista">
       <div id="estado-hoy" class="estado-hoy"></div>
 
-      <div id="fase" class="barra-fase">
+      <div class="barra-fase">
+      <div id="fase">
         <div class="barra-fase-cabeza"><span data-icono="capas"></span><b>Fase de la temporada</b><button type="button" class="ayuda" data-ayuda="fase"></button></div>
         <div class="selector-fase" id="opciones-fase" role="group" aria-label="Fase de la temporada"></div>
         <p id="fase-texto" class="pequeno"></p>
+      </div>
+
+      <div id="programado">
+        <div class="barra-fase-cabeza"><span data-icono="hoy"></span><b>¿Qué tienes programado hoy?</b><button type="button" class="ayuda" data-ayuda="programado"></button></div>
+        <div class="selector-fase selector-programado" id="opciones-programado" role="group" aria-label="Entreno programado para hoy"></div>
+        <div id="programado-texto" role="status"></div>
+      </div>
       </div>
 
       <div id="aviso-copia" class="banda" hidden></div>
@@ -285,15 +293,15 @@
     <button type="button" class="boton-secundario boton-entendido" data-cerrar>Entendido</button>
   </dialog>
 
-  <script src="js/iconos.js?v=48"></script>
-  <script src="js/metricas.js?v=48"></script>
-  <script src="js/graficas.js?v=48"></script>
-  <script src="js/recomendacion.js?v=48"></script>
-  <script src="js/ayuda.js?v=48"></script>
-  <script src="js/vendor/supabase.js?v=48"></script>
-  <script src="js/config.js?v=48"></script>
-  <script src="js/nube.js?v=48"></script>
-  <script src="js/app.js?v=48"></script>
-  <script src="js/recorrido.js?v=48"></script>
+  <script src="js/iconos.js?v=49"></script>
+  <script src="js/metricas.js?v=49"></script>
+  <script src="js/graficas.js?v=49"></script>
+  <script src="js/recomendacion.js?v=49"></script>
+  <script src="js/ayuda.js?v=49"></script>
+  <script src="js/vendor/supabase.js?v=49"></script>
+  <script src="js/config.js?v=49"></script>
+  <script src="js/nube.js?v=49"></script>
+  <script src="js/app.js?v=49"></script>
+  <script src="js/recorrido.js?v=49"></script>
 </body>
 </html>

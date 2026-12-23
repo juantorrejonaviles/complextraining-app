@@ -375,7 +375,8 @@ function recomendacionDe(registro) {
   const comp = fechaCompeticion();
   const diasCompeticion = fechaValida(comp) ? diasEntre(registro.fecha, comp) : null;
   const rec = recomendar(registro, anteriores, metricaHoy, { datosAntiguos: antiguos ? hueco : 0, fase, diasCompeticion });
-  return { rec, metricas, metricaHoy, hastaHoy };
+  const valoracion = valorarDia(programadosDe(registro), registro, anteriores, metricaHoy, rec, { diasCompeticion });
+  return { rec, metricas, metricaHoy, hastaHoy, valoracion };
 }
 
 function mostrarRecomendacion(registro) {
@@ -387,13 +388,17 @@ function mostrarRecomendacion(registro) {
     return;
   }
 
-  const { rec, metricas, metricaHoy, hastaHoy } = recomendacionDe(registro);
+  const { rec, metricas, metricaHoy, hastaHoy, valoracion } = recomendacionDe(registro);
 
   caja.className = `tarjeta recomendacion tipo-${rec.tipo}`;
   void caja.offsetWidth; // reinicia la animación de entrada
   caja.classList.add('aparece');
   caja.innerHTML = `
     ${RECOMENDACION_PROVISIONAL ? '<p class="provisional">Recomendación provisional: umbrales por validar</p>' : ''}
+    ${valoracion ? `<div class="programado-rec">
+      <p class="subtitulo">Tenías programado: ${nombresProgramados(valoracion.tipos)} ${botonAyuda('programado')}</p>
+      ${pintarValoracion(valoracion)}
+    </div>` : ''}
     <div class="rec-cabeza">
       <div class="rec-icono">${icono(rec.tipo)}</div>
       <div>
@@ -508,6 +513,92 @@ function pintarFase() {
   }));
 }
 
+/* ---------- Entreno programado para hoy ----------
+ * Se puede elegir antes de apuntar el día: vale solo para la fecha en que se elige y,
+ * al guardar el día, se queda en su registro. */
+
+/* Lista limpia de 0, 1 o 2 entrenos: sin repetir, el descanso va solo y la fuerza, detrás de lo demás. */
+function programadosValidos(lista) {
+  const tipos = (Array.isArray(lista) ? lista : []).filter((t, i, a) => NOMBRE_CORTO[t] && a.indexOf(t) === i);
+  if (tipos.includes('descanso')) return ['descanso'];
+  return tipos.slice(0, 2).sort((a, b) => TIPOS_FUERZA.includes(a) - TIPOS_FUERZA.includes(b));
+}
+const camposProgramado = tipos => ({ programado: tipos[0] ?? null, programado2: tipos[1] ?? null });
+const programadosDeRegistro = r => programadosValidos([r?.programado, r?.programado2]);
+
+function programadosHoy() {
+  const hoy = hoyISO();
+  const guardados = programadosDeRegistro(leerRegistros().find(r => r.fecha === hoy));
+  if (guardados.length) return guardados;
+  try {
+    const p = JSON.parse(localStorage.getItem(NUBE_CLAVES.programado) || 'null');
+    return p?.fecha === hoy ? programadosValidos(p.tipos) : [];
+  } catch {
+    return [];
+  }
+}
+
+const programadosDe = registro => registro.fecha === hoyISO() ? programadosHoy() : programadosDeRegistro(registro);
+
+/* Tocar un entreno lo pone o lo quita. Con dos ya elegidos, el nuevo sustituye al segundo. */
+function tocarProgramado(tipo) {
+  const actuales = programadosHoy();
+  if (actuales.includes(tipo)) return elegirProgramados(actuales.filter(t => t !== tipo));
+  if (tipo === 'descanso') return elegirProgramados(['descanso']);
+  elegirProgramados([...actuales.filter(t => t !== 'descanso').slice(0, 1), tipo]);
+}
+
+function elegirProgramados(lista) {
+  const hoy = hoyISO();
+  const tipos = programadosValidos(lista);
+  if (tipos.length) localStorage.setItem(NUBE_CLAVES.programado, JSON.stringify({ fecha: hoy, tipos }));
+  else localStorage.removeItem(NUBE_CLAVES.programado);
+  const registros = leerRegistros();
+  const r = registros.find(x => x.fecha === hoy);
+  if (r) { Object.assign(r, camposProgramado(tipos)); escribirRegistros(registros); }
+  if (r && diaElegido() === hoy) mostrarRecomendacion(r);
+  pintarEstadoHoy(); // también repinta el selector
+}
+
+const ICONO_VALORACION = { bien: 'check', cuidado: 'aviso', no: 'cerrar' };
+const nombresProgramados = (tipos, nombre = t => NOMBRE_CORTO[t]) => tipos.map(nombre).join(' + ');
+
+function pintarValoracion(v) {
+  const mejor = p => p.mejor && !v.tipos.includes(p.mejor) ? `<span class="valoracion-mejor">Mejor hoy: <b>${ENTRENOS[p.mejor].titulo}</b></span>` : '';
+  // con dos sesiones, una línea por cada una; si el motivo es el mismo, se dice una sola vez
+  const [p1, p2] = v.partes;
+  const detalle = !p2
+    ? `<span>${p1.texto}</span>${mejor(p1)}`
+    : p1.nivel === p2.nivel && p1.texto === p2.texto
+      ? `<span>${p1.texto}</span>${mejor(p1) || mejor(p2)}`
+      : v.partes.map(p => `<span class="valoracion-parte valoracion-${p.nivel}">${icono(ICONO_VALORACION[p.nivel])}<span><b>${NOMBRE_CORTO[p.tipo]}:</b> ${p.texto}</span></span>`).join('') + (v.solo ? '' : mejor(p1) + (p1.mejor === p2.mejor ? '' : mejor(p2)));
+  return `<div class="valoracion valoracion-${v.nivel}">
+    <span class="valoracion-icono">${icono(ICONO_VALORACION[v.nivel])}</span>
+    <div><b>${v.titulo}</b>${detalle}${v.conjunto ? `<span class="valoracion-conjunto">${icono('reloj')}<span>${v.conjunto}</span></span>` : ''}</div>
+  </div>`;
+}
+
+function pintarProgramado() {
+  const actuales = programadosHoy();
+  const caja = $('#opciones-programado');
+  if (!caja.firstElementChild) {
+    caja.innerHTML = HECHOS.map(h => `<button type="button" class="tipo-${h.valor}" data-valor="${h.valor}">${icono(h.valor)}<span>${h.texto}</span></button>`).join('');
+    caja.querySelectorAll('button').forEach(b => b.addEventListener('click', () => tocarProgramado(b.dataset.valor)));
+  }
+  caja.querySelectorAll('button').forEach(b => {
+    const si = actuales.includes(b.dataset.valor);
+    b.classList.toggle('elegida', si);
+    b.setAttribute('aria-pressed', si);
+  });
+  // con el día ya apuntado no se dice nada aquí: la valoración sale en la tarjeta de la recomendación
+  const apuntado = leerRegistros().some(r => r.fecha === hoyISO());
+  $('#programado-texto').innerHTML = !actuales.length
+    ? '<p class="pequeno">Opcional. Elige lo que toca en tu plan y la app te dirá si es adecuado para hoy. Si haces doble sesión, elige dos.</p>'
+    : !apuntado
+      ? `<p class="pequeno"><b>${nombresProgramados(actuales)}.</b> Ahora apunta aquí abajo cómo te has levantado y te digo si es adecuado.</p>`
+      : '';
+}
+
 function pintarFasesEntrenos() {
   $('#lista-fases').innerHTML = Object.entries(FASES).map(([clave, f]) => `
     <article class="fase-item tipo-${f.principal}${clave === faseActual() ? ' actual' : ''}">
@@ -530,17 +621,25 @@ function calcularRacha(registros) {
 }
 
 function pintarEstadoHoy() {
+  pintarProgramado();
   const hoy = hoyISO();
   const registros = leerRegistros();
   const r = registros.find(x => x.fecha === hoy);
   const racha = calcularRacha(registros);
   let principal;
   if (r) {
-    const { rec } = recomendacionDe(r);
+    const { rec, valoracion } = recomendacionDe(r);
+    // si lo programado es adecuado, eso es lo que toca; si no, manda la recomendación
+    const sigue = valoracion?.nivel === 'bien';
+    const tipo = sigue ? valoracion.tipos[0] : rec.tipo;
+    const doble = valoracion?.tipos.length > 1;
     const alts = (rec.alternativas || []).map(t => NOMBRE_CORTO[t]).join(', ') + (rec.fuerza ? ` · + ${ENTRENOS[rec.fuerza.tipo].titulo.toLowerCase()}` : '');
-    principal = `<button type="button" class="estado-principal tipo-${rec.tipo}" data-ir="recomendacion">
-      <span class="rec-icono">${icono(rec.tipo)}</span>
-      <span class="estado-texto"><span class="subtitulo">Hoy toca</span><b>${rec.titulo}</b>${alts ? `<small>También vale: ${alts}</small>` : ''}</span>
+    principal = `<button type="button" class="estado-principal tipo-${tipo}" data-ir="recomendacion">
+      <span class="rec-icono">${icono(tipo)}</span>
+      <span class="estado-texto"><span class="subtitulo">${sigue ? 'Hoy toca · lo programado' : 'Hoy toca'}</span><b>${sigue && doble ? nombresProgramados(valoracion.tipos) : ENTRENOS[tipo].titulo}</b>${valoracion && !sigue
+        ? `<small>Programado: ${nombresProgramados(valoracion.tipos)} · ${valoracion.solo ? `mejor solo ${NOMBRE_CORTO[valoracion.solo]}` : valoracion.nivel === 'no' ? (doble ? 'no son adecuados hoy' : 'no es adecuado hoy') : 'con cuidado'}</small>`
+        : sigue && !valoracion.tipos.includes(rec.tipo) ? `<small>La app te propondría: ${rec.titulo}</small>`
+        : alts && !(sigue && doble) ? `<small>También vale: ${alts}</small>` : ''}</span>
       ${icono('chevron', 'estado-flecha')}
     </button>`;
   } else {
@@ -1061,7 +1160,8 @@ function importar(archivo) {
       rpe: Number.isInteger(r.rpe) && r.rpe >= 1 && r.rpe <= 10 ? r.rpe : null,
       series: seriesValidas(r.series, r.hecho),
       ...sesion2Valida(r),
-      fase: FASES[r.fase] ? r.fase : null
+      fase: FASES[r.fase] ? r.fase : null,
+      ...camposProgramado(programadosDeRegistro(r))
     }));
     escribirRegistros([...porFecha.values()]);
     if (comp) localStorage.setItem(CLAVE_COMPETICION, comp);
@@ -1313,7 +1413,8 @@ function iniciar() {
       sensaciones: seleccion.sensaciones,
       nota: $('#nota').value.trim().slice(0, 1000),
       ...sesionesDelFormulario(),
-      fase: fecha === hoyISO() ? faseActual() : (leerRegistros().find(r => r.fecha === fecha)?.fase ?? faseActual())
+      fase: fecha === hoyISO() ? faseActual() : (leerRegistros().find(r => r.fecha === fecha)?.fase ?? faseActual()),
+      ...camposProgramado(programadosDe(leerRegistros().find(r => r.fecha === fecha) || { fecha }))
     };
     guardarRegistro(registro);
     $('#guardar').textContent = 'Actualizar el día';

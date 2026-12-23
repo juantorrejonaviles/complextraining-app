@@ -13,6 +13,7 @@ const NUBE_CLAVES = {
   borrados: 'conplex.borrados.v1',            // { fecha: hora del borrado }
   competicion: 'conplex.competicion.v1',
   fase: 'conplex.fase.v1',
+  programado: 'conplex.programado.v1',        // { fecha, tipos }: lo programado para hoy
   ajustesActualizado: 'conplex.ajustesActualizado.v1',
   ultimaSync: 'conplex.ultimaSync.v1',
   dueno: 'conplex.dueno.v1',                 // cuenta a la que pertenecen los datos de este dispositivo
@@ -20,7 +21,8 @@ const NUBE_CLAVES = {
 };
 // hecho2, minutos2 y rpe2: 2ª sesión del día (v42, necesita las columnas de supabase/doble_sesion.sql)
 // series y series2: dureza de cada serie, texto "7 8 9" (v46, necesita supabase/dureza_series.sql)
-const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'hecho2', 'minutos2', 'rpe2', 'series', 'series2', 'fase'];
+// programado y programado2: entreno(s) que tenías programados ese día (v49, necesita supabase/programado.sql)
+const CAMPOS_REGISTRO = ['fecha', 'predisposicion', 'mejora', 'sensaciones', 'nota', 'hecho', 'minutos', 'rpe', 'hecho2', 'minutos2', 'rpe2', 'series', 'series2', 'fase', 'programado', 'programado2'];
 const HORA_ANTIGUA = '2000-01-01T00:00:00.000Z'; // registros de antes de existir la nube
 
 let clienteSupabase = null;
@@ -207,7 +209,7 @@ async function borrarCuentaNube() {
 
 /* Borra del dispositivo los días y ajustes de la cuenta (no toca la nube ni el tema). */
 function borrarDatosLocales() {
-  ['registros', 'borrados', 'competicion', 'fase', 'ajustesActualizado', 'ultimaSync', 'dueno']
+  ['registros', 'borrados', 'competicion', 'fase', 'programado', 'ajustesActualizado', 'ultimaSync', 'dueno']
     .forEach(k => localStorage.removeItem(NUBE_CLAVES[k]));
 }
 

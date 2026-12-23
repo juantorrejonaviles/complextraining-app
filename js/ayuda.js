@@ -56,6 +56,14 @@ const AYUDAS = {
       <p>La fase <b>nunca se salta la recuperación</b>: solo elige entre los entrenos que ya permiten tu cuadrante y cómo te has levantado. Si vas cargado, manda descansar.</p>
       <p>Los otros estímulos no desaparecen: si uno lleva más de una semana sin hacerse y está por debajo de su parte, ese día te lo propone para no perder la adaptación. Para eso usa el entreno que apuntas como hecho.</p>`
   },
+  programado: {
+    titulo: 'Entreno programado',
+    texto: `<p>Elige lo que tocaba hoy en tu plan. Al apuntar cómo te has levantado, la app te dice si es adecuado:</p>
+      <ul><li><b>Adecuado para hoy:</b> es lo recomendado, otra opción que vale hoy o algo más suave.</li><li><b>Puedes, pero con cuidado:</b> por ejemplo, tu readiness ha caído mucho de un día para otro o ayer hiciste fuerza de piernas.</li><li><b>No es adecuado hoy:</b> es más de lo que permite cómo te has levantado, o tu media de la semana está muy por debajo de tu normal.</li></ul>
+      <p><b>Doble sesión:</b> puedes elegir dos entrenos. La app valora cada uno y también los dos juntos: si solo encaja uno, te dice cuál. Con Flojito, Fatal o si vas cargado, mejor una sola sesión.</p>
+      <p>Mira lo mismo que las gráficas de readiness (agudo, basal y delta) y tu cuadrante. Es una sugerencia: decides tú.</p>
+      <p>Vale solo para hoy; mañana eliges de nuevo. Toca otra vez para quitarlo.</p>`
+  },
   hecho: {
     titulo: 'Entreno que has hecho',
     texto: `<p>Apunta qué hiciste de verdad, cuánto duró y cómo de duro fue. Es opcional y se rellena después de entrenar.</p>

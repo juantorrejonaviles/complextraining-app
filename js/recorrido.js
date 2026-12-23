@@ -5,6 +5,7 @@ const CLAVE_RECORRIDO = 'conplex.recorrido.v1';
 
 const PASOS_RECORRIDO = [
   { sel: '#fase', titulo: 'La fase de tu temporada', texto: 'Empieza eligiendo en qué momento de la temporada estás. La app adapta el entreno principal a tu fase. Si no lo sabes, elige Base.' },
+  { sel: '#programado', titulo: 'Lo que tienes programado', texto: 'Si sigues un plan, marca lo que toca hoy. Cuando apuntes cómo te has levantado, la app te dirá si es adecuado o si conviene cambiarlo.' },
   { sel: '#opciones-predisposicion', titulo: 'Cómo te levantas', texto: 'Cada día, antes de entrenar, marca cómo de preparado te sientes. Mejor siempre a la misma hora.' },
   { sel: '#opciones-mejora', titulo: 'Cómo va tu rendimiento', texto: 'Compara un entreno o un test que repitas a menudo: ¿vas mejor, igual o peor que de costumbre?' },
   { sel: '#guardar', titulo: 'Guarda el día', texto: 'Con eso la app calcula tu estado y te dice qué entreno te conviene hoy. Después de entrenar puedes añadir lo que hiciste.' },
