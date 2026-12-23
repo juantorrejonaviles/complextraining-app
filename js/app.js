@@ -391,9 +391,9 @@ function recomendacionDe(registro) {
 /* Las dos sesiones del día, con las horas que deben pasar entre ellas. */
 function pintarDoble(manana, tarde, horas) {
   return `<div class="doble-sesion">
-        <div class="alternativa tipo-${manana}"><span class="alt-icono">${icono(manana)}</span><div><small>Mañana</small><b>${ENTRENOS[manana].titulo}</b></div></div>
+        <div class="alternativa tipo-${manana}"><span class="alt-icono">${icono(manana)}</span><div><small>Mañana</small><b>${tituloSalida(manana)}</b>${equivaleA(manana)}</div></div>
         <span class="doble-separa">${icono('reloj')}<span>≥ ${horas} h</span></span>
-        <div class="alternativa tipo-${tarde}"><span class="alt-icono">${icono(tarde)}</span><div><small>Tarde</small><b>${ENTRENOS[tarde].titulo}</b></div></div>
+        <div class="alternativa tipo-${tarde}"><span class="alt-icono">${icono(tarde)}</span><div><small>Tarde</small><b>${tituloSalida(tarde)}</b>${equivaleA(tarde)}</div></div>
       </div>`;
 }
 
@@ -424,22 +424,24 @@ function mostrarRecomendacion(registro) {
       <div class="rec-icono">${icono(tipoDia)}</div>
       <div>
         <p class="subtitulo">${plan.sigue ? `Tu entreno programado ${botonAyuda('programado')}` : `Entreno recomendado ${botonAyuda('recomendacion')}`}</p>
-        <h3>${dobleProgramada ? nombresProgramados(plan.tipos) : ENTRENOS[tipoDia].titulo}</h3>
+        <h3>${dobleProgramada ? nombresProgramados(plan.tipos) : tituloSalida(tipoDia)}</h3>
+        ${dobleProgramada ? '' : equivaleA(tipoDia)}
       </div>
     </div>
     ${plan.sigue ? pintarValoracion(valoracion) : ''}
-    ${dobleProgramada ? pintarDoble(plan.tipos[0], plan.tipos[1], HORAS_ENTRE_SESIONES) : `<p class="rec-detalle">${ENTRENOS[tipoDia].detalle}</p>`}
-    ${rec.motivoFuerza && plan.conRecomendado ? `<p class="fase-rec fuerza-rec">${icono('fuerza_inf')}<span>${rec.motivoFuerza}</span></p>` : ''}
+    ${dobleProgramada ? pintarDoble(plan.tipos[0], plan.tipos[1], HORAS_ENTRE_SESIONES) : `<p class="rec-detalle">${resumenSalida(tipoDia)}</p>`}
+    ${plan.tipos.map(t => pintarGrupeta(t, { abierta: !dobleProgramada, titulo: dobleProgramada ? `Con la grupeta: ${ENTRENOS[t].titulo.toLowerCase().replace('vo2max', 'VO2max')}` : 'Con la grupeta' })).join('')}
+    ${rec.motivoFuerza && plan.conRecomendado ? `<p class="fase-rec fuerza-rec">${icono('fuerza_inf')}<span>${conSalidas(rec.motivoFuerza)}</span></p>` : ''}
     ${rec.motivoSeries ? `<p class="fase-rec tipo-${rec.tipo}">${icono(rec.tipo)}<span>${rec.motivoSeries}</span></p>` : ''}
-    ${rec.motivoFase && plan.conRecomendado ? `<p class="fase-rec">${icono('capas')}<span>${rec.motivoFase}</span></p>` : ''}
+    ${rec.motivoFase && plan.conRecomendado ? `<p class="fase-rec">${icono('capas')}<span>${conSalidas(rec.motivoFase)}</span></p>` : ''}
     ${plan.alternativas.length ? `<div class="alternativas">
       <p class="subtitulo">${plan.sigue ? 'Si prefieres cambiarlo, también vale' : 'También vale hoy'} ${botonAyuda('alternativas')}</p>
-      ${plan.alternativas.map(t => `<div class="alternativa tipo-${t}"><span class="alt-icono">${icono(t)}</span><div><b>${ENTRENOS[t].titulo}</b><span>${ENTRENOS[t].zona}</span></div></div>`).join('')}
+      ${plan.alternativas.map(t => `<div class="alternativa tipo-${t}"><span class="alt-icono">${icono(t)}</span><div><b>${tituloSalida(t)}</b><span>${tieneSalida(t) ? ENTRENOS[t].titulo + ' · ' : ''}${ENTRENOS[t].zona}</span></div></div>`).join('')}
     </div>` : ''}
     ${plan.fuerza ? `<div class="alternativas">
       <p class="subtitulo">${plan.fuerza.opcional ? 'Doble sesión, si te apetece' : 'Doble sesión: complemento de fuerza'} ${botonAyuda('doble')}</p>
       ${pintarDoble(plan.fuerza.doble.manana, plan.fuerza.doble.tarde, plan.fuerza.doble.horas)}
-      <p class="pequeno doble-texto">${plan.fuerza.doble.texto} ${plan.fuerza.motivo}</p>
+      <p class="pequeno doble-texto">${conSalidas(plan.fuerza.doble.texto)} ${conSalidas(plan.fuerza.motivo)}</p>
     </div>` : ''}
     ${aviso ? `<p class="aviso-rec">${icono('aviso')}<span>${aviso}</span></p>` : ''}
     ${rec.sinMatriz ? '' : `<div class="matriz-bloque">
@@ -581,7 +583,7 @@ const ICONO_VALORACION = { bien: 'check', cuidado: 'aviso', no: 'cerrar' };
 const nombresProgramados = (tipos, nombre = t => NOMBRE_CORTO[t]) => tipos.map(nombre).join(' + ');
 
 function pintarValoracion(v) {
-  const mejor = p => p.mejor && !v.tipos.includes(p.mejor) ? `<span class="valoracion-mejor">Mejor hoy: <b>${ENTRENOS[p.mejor].titulo}</b></span>` : '';
+  const mejor = p => p.mejor && !v.tipos.includes(p.mejor) ? `<span class="valoracion-mejor">Mejor hoy: <b>${tituloSalida(p.mejor)}</b></span>` : '';
   // con dos sesiones, una línea por cada una; si el motivo es el mismo, se dice una sola vez
   const [p1, p2] = v.partes;
   const detalle = !p2
@@ -591,7 +593,7 @@ function pintarValoracion(v) {
       : v.partes.map(p => `<span class="valoracion-parte valoracion-${p.nivel}">${icono(ICONO_VALORACION[p.nivel])}<span><b>${NOMBRE_CORTO[p.tipo]}:</b> ${p.texto}</span></span>`).join('') + (v.solo ? '' : mejor(p1) + (p1.mejor === p2.mejor ? '' : mejor(p2)));
   return `<div class="valoracion valoracion-${v.nivel}">
     <span class="valoracion-icono">${icono(ICONO_VALORACION[v.nivel])}</span>
-    <div><b>${v.titulo}</b>${detalle}${v.conjunto ? `<span class="valoracion-conjunto">${icono('reloj')}<span>${v.conjunto}</span></span>` : ''}</div>
+    <div><b>${conSalidas(v.titulo)}</b>${conSalidas(detalle)}${v.conjunto ? `<span class="valoracion-conjunto">${icono('reloj')}<span>${v.conjunto}</span></span>` : ''}</div>
   </div>`;
 }
 
@@ -649,11 +651,11 @@ function pintarEstadoHoy() {
     // si lo programado es adecuado, eso es lo que toca; si no, manda la recomendación
     const { sigue, tipos: [tipo] } = plan;
     const doble = valoracion?.tipos.length > 1;
-    const alts = plan.alternativas.map(t => NOMBRE_CORTO[t]).join(', ') + (plan.fuerza && !plan.fuerza.opcional ? ` · + ${ENTRENOS[plan.fuerza.tipo].titulo.toLowerCase()}` : '');
+    const alts = plan.alternativas.map(tituloSalida).join(' · ') + (plan.fuerza && !plan.fuerza.opcional ? ` · + ${ENTRENOS[plan.fuerza.tipo].titulo.toLowerCase()}` : '');
     principal = `<button type="button" class="estado-principal tipo-${tipo}" data-ir="recomendacion">
       <span class="rec-icono">${icono(tipo)}</span>
-      <span class="estado-texto"><span class="subtitulo">${sigue ? 'Hoy toca · lo programado' : 'Hoy toca'}</span><b>${sigue && doble ? nombresProgramados(valoracion.tipos) : ENTRENOS[tipo].titulo}</b>${valoracion && !sigue
-        ? `<small>Programado: ${nombresProgramados(valoracion.tipos)} · ${valoracion.solo ? `mejor solo ${NOMBRE_CORTO[valoracion.solo]}` : valoracion.nivel === 'no' ? (doble ? 'no son adecuados hoy' : 'no es adecuado hoy') : 'con cuidado'}</small>`
+      <span class="estado-texto"><span class="subtitulo">${sigue ? 'Hoy toca · lo programado' : 'Hoy toca'}</span><b>${sigue && doble ? nombresProgramados(valoracion.tipos) : tituloSalida(tipo)}</b>${sigue && doble || !tieneSalida(tipo) ? '' : `<small>Equivale a ${ENTRENOS[tipo].titulo}</small>`}${valoracion && !sigue
+        ? `<small>Programado: ${nombresProgramados(valoracion.tipos)} · ${valoracion.solo ? `mejor solo ${tituloSalida(valoracion.solo)}` : valoracion.nivel === 'no' ? (doble ? 'no son adecuados hoy' : 'no es adecuado hoy') : 'con cuidado'}</small>`
         : alts && !(sigue && doble) ? `<small>También vale: ${alts}</small>` : ''}</span>
       ${icono('chevron', 'estado-flecha')}
     </button>`;
@@ -1281,19 +1283,20 @@ function pintarEntrenos() {
     return `<article class="entreno tipo-${t}">
       <div class="entreno-cabeza">
         <span class="rec-icono">${icono(t)}</span>
-        <div><span class="entreno-nivel">${'●'.repeat(i + 1)}<i>${'●'.repeat(4 - i)}</i></span><h3>${e.titulo}</h3><span class="entreno-zona">${e.zona}</span></div>
+        <div><span class="entreno-nivel">${'●'.repeat(i + 1)}<i>${'●'.repeat(4 - i)}</i></span><h3>${tituloSalida(t)}</h3><span class="entreno-zona">${tieneSalida(t) ? e.titulo + ' · ' : ''}${e.zona}</span></div>
       </div>
-      <p class="entreno-objetivo">${e.objetivo}</p>
-      <p class="entreno-detalle">${e.detalle}</p>
+      ${tieneSalida(t) ? '' : `<p class="entreno-objetivo">${e.objetivo}</p>`}
+      <p class="entreno-detalle">${resumenSalida(t)}</p>
+      ${pintarGrupeta(t)}
       <p class="entreno-cuando"><b>Cuándo:</b> ${cs.length ? 'cuadrante' + (cs.length > 1 ? 's ' : ' ') + cs.join(', ') + ' — ' + cs.map(c => CUADRANTES[c].nombre.toLowerCase()).join('; ') : 'como tope en días flojos'}.${alternativaEn(familia(t)).length ? ` <b>También como opción:</b> cuadrante${alternativaEn(familia(t)).length > 1 ? 's' : ''} ${alternativaEn(familia(t)).join(', ')}.` : ''}</p>
     </article>`;
   }).join('') + `<article class="entreno tipo-caminar">
       <div class="entreno-cabeza">
         <span class="rec-icono">${icono('caminar')}</span>
-        <div><span class="entreno-nivel">Adaptativo · fase Base o días Flojito</span><h3>${ENTRENOS.caminar.titulo}</h3><span class="entreno-zona">${ENTRENOS.caminar.zona}</span></div>
+        <div><span class="entreno-nivel">Adaptativo · fase Base o días Flojito</span><h3>${tituloSalida('caminar')}</h3><span class="entreno-zona">${ENTRENOS.caminar.titulo} · ${ENTRENOS.caminar.zona}</span></div>
       </div>
-      <p class="entreno-objetivo">${ENTRENOS.caminar.objetivo}</p>
-      <p class="entreno-detalle">${ENTRENOS.caminar.detalle}</p>
+      <p class="entreno-detalle">${resumenSalida('caminar')}</p>
+      ${pintarGrupeta('caminar')}
       <p class="entreno-cuando"><b>Beneficios:</b> base aeróbica con muy poca fatiga, más uso de las grasas como energía, huesos y tendones más fuertes (la bici no tiene impacto), trabajo de la musculatura que el pedaleo apenas usa, mejor recuperación y menos estrés mental.</p>
       <p class="entreno-cuando"><b>Cuándo:</b> en fase Base, como opción en los días de recuperación o de fondo, y en cualquier fase los días que te levantas Flojito. Ritmo cómodo, en el que puedas hablar; si hay cuestas, sin ahogarte.</p>
       <p class="entreno-cuando"><b>Carga:</b> minutos × dureza (1–10) que valoras unos 30 min después de acabar, igual que en la bici.</p>
@@ -1302,10 +1305,11 @@ function pintarEntrenos() {
     return `<article class="entreno tipo-${t}">
       <div class="entreno-cabeza">
         <span class="rec-icono">${icono(t)}</span>
-        <div><span class="entreno-nivel">Complemento</span><h3>${e.titulo}</h3><span class="entreno-zona">${e.zona}</span></div>
+        <div><span class="entreno-nivel">Complemento</span><h3>${tituloSalida(t)}</h3><span class="entreno-zona">${tieneSalida(t) ? e.titulo + ' · ' : ''}${e.zona}</span></div>
       </div>
-      <p class="entreno-objetivo">${e.objetivo}</p>
-      <p class="entreno-detalle">${e.detalle}</p>
+      ${tieneSalida(t) ? '' : `<p class="entreno-objetivo">${e.objetivo}</p>`}
+      <p class="entreno-detalle">${resumenSalida(t)}</p>
+      ${pintarGrupeta(t)}
       <p class="entreno-cuando"><b>Cuándo:</b> sesiones de fuerza por semana: Base ${FUERZA_SEMANA.base}, Específica ${FUERZA_SEMANA.especifica}, Competición ${FUERZA_SEMANA.competicion}. ${t === 'fuerza_inf' ? 'Solo en días suaves (fondo o recuperación), nunca a 3 días o menos de competir; al día siguiente, nada de intensidad como principal.' : 'En días de intensidad o cerca de una carrera, porque no carga las piernas.'}</p>
       <p class="entreno-cuando"><b>Carga:</b> minutos × dureza (1–10) que valoras unos 30 min después de acabar, igual que en la bici.</p>
     </article>`;

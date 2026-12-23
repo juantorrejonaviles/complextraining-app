@@ -98,6 +98,14 @@ const AYUDAS = {
     texto: `<p>El entreno de arriba es el que mejor encaja con tu estado. Estas son otras opciones que también respetan tu recuperación, para que elijas según lo que pida tu preparación (un test, una salida larga, una carrera cerca…).</p>
       <ul><li>Si vas cargado (readiness bajo), solo salen opciones <b>igual o más suaves</b>.</li><li>Si estás normal o fresco, puede salir alguna de intensidad parecida.</li><li>Nunca sale nada más duro de lo que permite cómo te has levantado hoy.</li></ul>`
   },
+  grupeta: {
+    titulo: 'Con la grupeta',
+    texto: `<p>El mismo entreno, contado como una salida con tu grupo o con amigos. No hace falta que sea exacto: lo importante es que el <b>esfuerzo</b> se parezca.</p>
+      <ul><li><b>Habla tu respiración:</b> charlar sin parar es suave, frases cortas es tempo y palabras sueltas son series.</li><li><b>Si el grupo va más fuerte que tu entreno,</b> ponte a rueda, sáltate relevos o deja que se vaya.</li><li><b>Si va más flojo,</b> da relevos más largos o alarga la vuelta al llegar.</li></ul>
+      <p>En <b>Entreno profesional equivalente</b> tienes cómo lo llamaría un entrenador, el estímulo que recibe tu cuerpo y las mejoras que buscas.</p>
+      <p>La dureza que se indica es orientativa. Después apunta la que hayas sentido tú, en toda la sesión.</p>
+      <p>En la carretera, la seguridad va primero: nada de picarse con tráfico, en cruces ni bajando.</p>`
+  },
   cuadrante: {
     titulo: 'Matriz de 9 cuadrantes',
     texto: `<p>Cruza dos cosas: tu <b>readiness</b> de la última semana frente a lo normal en ti (columnas: bajo, normal, alto) y tu <b>rendimiento</b> (filas: mejora arriba, estable en medio, empeora abajo).</p>

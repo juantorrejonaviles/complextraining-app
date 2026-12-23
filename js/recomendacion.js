@@ -80,7 +80,7 @@ const ENTRENOS = {
   },
   series: {
     titulo: 'Series VO2max',
-    zona: 'Zona 5 · intervalos de 3–6 min',
+    zona: 'Zona 5 · intervalos de 3–8 min',
     objetivo: 'Subir tu VO2máx: tu techo aeróbico y la capacidad de aguantar esfuerzos duros.',
     detalle: 'Por ejemplo 4–6 × 4 min en zona 5 con 3–4 min suaves entre ellas. La recuperación entre series es incompleta.'
   },

@@ -37,6 +37,8 @@ const TRAZOS = {
   fuerza_inf:   '<path d="M6.8 3.5h10.4"/><path d="M6.8 3.5 6.3 11l1.4 8.5H5"/><path d="M11.3 6.5 10.4 11l.6 8.5"/><path d="M17.2 3.5l.5 7.5-1.4 8.5H19"/><path d="M12.7 6.5l.9 4.5-.6 8.5"/><path d="M11.3 6.5h1.4"/>',
   // caminar: persona andando
   caminar:      '<circle cx="13.5" cy="4" r="1.9"/><path d="M13 7.6 11.2 13.5"/><path d="M11.2 13.5 8.6 20.5"/><path d="M11.2 13.5l3.1 2.9.9 4.1"/><path d="M12.6 9 9.3 11.2 8.6 13.8"/><path d="M12.6 9l2.4 2.9 2.6.6"/>',
+  // grupeta: tres personas juntas
+  grupeta:      '<circle cx="12" cy="8" r="3"/><path d="M6.8 19c.5-3.3 2.5-5.2 5.2-5.2s4.7 1.9 5.2 5.2"/><path d="M6.3 11.5a2.3 2.3 0 1 1 .9-4.4M2.5 17.5c.3-2 1.3-3.3 2.9-3.8M17.7 11.5a2.3 2.3 0 1 0-.9-4.4M21.5 17.5c-.3-2-1.3-3.3-2.9-3.8"/>',
   capas:        '<path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16 9 4.5 9-4.5"/>',
   reloj:        '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   compartir:    '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
