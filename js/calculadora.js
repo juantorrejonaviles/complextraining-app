@@ -88,7 +88,7 @@
   const ATRIB = { min: [0, 600, 'min'], seg: [0, 59, 'seg'], pot: [1, 2500, 'W'], met: [0, 300000, 'm'] };
 
   // Series con RPE. Solo se comparan con la curva las que duran entre 1 min y 2 h, como las potencias estimadas.
-  const S_MIN = 5, S_MAX = 36000, S_MAX_FILAS = 20;
+  const S_MIN = 5, S_MAX = 36000, S_MAX_FILAS = 20, S_MAX_CURVA = 300;
   const TIPOS_SERIE = ['Fondo', 'Tempo', 'Umbral', 'VO₂máx', 'Anaeróbica', 'Sprint', 'Otra'];
   const CAMPOS_SERIE = [['min', 'Minutos', 0, 600, 'min'], ['seg', 'Segundos', 0, 59, 'seg'], ['w', 'Vatios máx.', 1, 2500, 'W']];
   const EJEMPLO_SERIES = [['VO₂máx', 3, 0, 500, 9], ['Umbral', 10, 0, 430, 7], ['Tempo', 20, 0, 380, 6], ['Fondo', 90, 0, 290, 3]];
@@ -99,7 +99,8 @@
   let valores = { bici: {}, carrera: {} };
   const serieVacia = () => ({ tipo: 'VO₂máx', min: '', seg: '', w: '', rpe: '' });
   let series = [serieVacia()];   // lo escrito en la cartela
-  let enCurva = [];              // las series ya pasadas a la curva con «Actualizar curva»
+  let enCurva = [];              // las series registradas en la curva, una por duración
+  let enCurvaAntes = null;       // la curva antes del último borrado, para poder deshacerlo
 
   function guardar() {
     try { localStorage.setItem(CALC_CLAVE, JSON.stringify({ modo, k: kModo, v: valores, series, enCurva, peso: $('peso').value, fc: $('fcmax').value })); } catch { /* sin almacenamiento */ }
@@ -120,9 +121,14 @@
         });
       }
       if (Array.isArray(s.enCurva)) {
-        enCurva = s.enCurva.slice(0, S_MAX_FILAS).filter(q => TIPOS_SERIE.includes(q?.tipo) && [q.t, q.w, q.rpe].every(Number.isFinite)
+        const validas = s.enCurva.slice(0, S_MAX_CURVA).filter(q => TIPOS_SERIE.includes(q?.tipo) && [q.t, q.w, q.rpe].every(Number.isFinite)
           && q.t >= S_MIN && q.t <= S_MAX && q.w > 0 && q.w <= 2500 && q.rpe >= 1 && q.rpe <= 10);
+        enCurva = unirSeries([], validas.sort((a, b) => a.w - b.w));
       }
+      // hasta la v54 lo registrado seguía escrito en la cartela: se quita de ahí lo que ya está en la curva
+      const registrada = x => enCurva.some(q => q.tipo === x.tipo && q.t === Number(x.min) * 60 + Number(x.seg) && q.w === Number(x.w) && q.rpe === Number(x.rpe));
+      series = series.filter(x => !registrada(x));
+      if (!series.length) series = [serieVacia()];
       if (s.peso) $('peso').value = s.peso;
       if (s.fc) $('fcmax').value = s.fc;
     } catch { /* datos guardados rotos: se ignoran */ }
@@ -225,10 +231,10 @@
     pintarBotonEjemplo();
   }
   // el ejemplo solo se ofrece sin series apuntadas, para no borrar las del usuario
-  const pintarBotonEjemplo = () => { $('serie-ejemplo').style.display = series.every(serieEnBlanco) ? '' : 'none'; };
+  const pintarBotonEjemplo = () => { $('serie-ejemplo').style.display = !enCurva.length && series.every(serieEnBlanco) ? '' : 'none'; };
 
   function leerSeries() {
-    const buenas = [], ojo = [];
+    const buenas = [], filasBuenas = [], ojo = [];
     series.forEach((s, i) => {
       const fila = $('series-filas').children[i];
       const marcar = (c, mal) => fila.querySelector(`[data-c="${c}"]`).classList.toggle('mal', mal);
@@ -245,27 +251,38 @@
       if (t < S_MIN || t > S_MAX) { ojo.push(et + 'la duración tiene que estar entre 5 segundos y 10 horas.'); marcar('min', true); return; }
       if (w > 2500) { ojo.push(et + 'esa potencia no parece válida.'); marcar('w', true); return; }
       buenas.push({ t, w, rpe, tipo: s.tipo });
+      filasBuenas.push(s);
     });
-    return { buenas, ojo };
+    return { buenas, filasBuenas, ojo };
   }
 
-  // La curva de las series solo cambia al pulsar «Actualizar curva»; mientras tanto se avisa de lo pendiente.
+  // La curva de las series se va formando: cada serie nueva se añade y, si ya había una de ese mismo tiempo, la sustituye.
+  function unirSeries(actuales, nuevas) {
+    const porTiempo = new Map(actuales.map(q => [q.t, q]));
+    nuevas.forEach(q => porTiempo.set(q.t, q));
+    return [...porTiempo.values()].sort((a, b) => a.t - b.t).slice(0, S_MAX_CURVA);
+  }
+  // «Actualizar curva»: pasa a la curva solo lo escrito en la cartela; lo demás se queda como estaba.
   function pasarACurva() {
-    const { buenas, ojo } = leerSeries();
-    enCurva = buenas;
+    const { buenas, filasBuenas } = leerSeries();
+    // si se escriben a la vez dos series del mismo tiempo, cuenta la de más vatios
+    const nuevas = unirSeries([], buenas.sort((a, b) => a.w - b.w));
+    const cambiadas = nuevas.filter(q => enCurva.some(x => x.t === q.t)).length, anadidas = nuevas.length - cambiadas;
+    if (nuevas.length) { enCurva = unirSeries(enCurva, nuevas); enCurvaAntes = null; }
+    series = series.filter(x => !filasBuenas.includes(x));
+    if (!series.length) series = [serieVacia()];
+    construirSeries();
     calcular();
-    pintarAvisos([], ojo, [], $('avisos-series'));
-    pintarPendiente(hayPendiente());
+    pintarAvisos([], leerSeries().ojo, [], $('avisos-series'));   // lo incompleto sigue en la cartela, marcado
+    const n = (k, uno, varias) => (k ? `${k} ${k === 1 ? uno : varias}` : '');
+    pintarEstado(nuevas.length
+      ? `Curva actualizada: ${[n(anadidas, 'serie añadida', 'series añadidas'), n(cambiadas, 'serie cambiada', 'series cambiadas')].filter(Boolean).join(' y ')}.`
+      : series.every(serieEnBlanco) ? 'Escribe antes los datos de una serie.' : '');
   }
-  function pintarPendiente(hay) {
-    $('serie-actualizar').classList.toggle('pendiente', hay);
-    $('serie-estado').textContent = hay ? 'Tienes cambios sin pasar a la curva.' : enCurva.length ? 'La curva está al día.' : '';
-  }
-  // ¿lo escrito coincide con lo que ya está en la curva?
-  function hayPendiente() {
-    const clave = q => [q.tipo, q.t, q.w, q.rpe].join('|');
-    const escritas = series.filter(s => !serieEnBlanco(s)).map(s => clave({ tipo: s.tipo, t: Number(s.min) * 60 + Number(s.seg), w: Number(s.w), rpe: Number(s.rpe) }));
-    return escritas.sort().join() !== enCurva.map(clave).sort().join();
+  function pintarEstado(texto = '') {
+    const pendiente = !texto && !series.every(serieEnBlanco);
+    $('serie-actualizar').classList.toggle('pendiente', pendiente);
+    $('serie-estado').textContent = texto || (pendiente ? 'Pulsa el botón para pasar lo escrito a la curva.' : '');
   }
 
   /* ---------- modelos ---------- */
@@ -447,9 +464,7 @@
   /* ---------- curva de potencia con las series y su RPE ---------- */
   const comparable = t => t >= RANGO.bici[0] && t <= RANGO.bici[1];
   function pintarSeries(curva) {
-    const orden = [...enCurva].sort((a, b) => a.t - b.t || b.w - a.w || a.rpe - b.rpe);
-    // a la curva va la mejor serie de cada duración: más vatios y, a igualdad, menor RPE
-    const mejores = orden.filter((q, i) => !i || q.t !== orden[i - 1].t);
+    const orden = enCurva;
 
     $('n-potencia').textContent = curva
       ? (orden.length
@@ -459,16 +474,18 @@
         ? 'De momento solo se ve la curva de tus series, con su RPE en cada punto. Completa al menos dos esfuerzos máximos en «Tus esfuerzos» para ver también tu curva de potencias estimadas.'
         : 'Completa tus esfuerzos y tus series en las cartelas de arriba para ver aquí las dos curvas.');
     $('graf-rpe').innerHTML = '';
-    if (curva || orden.length) dibujarPotencia(curva, mejores);
+    if (curva || orden.length) dibujarPotencia(curva, orden);
 
     const conPct = curva && orden.some(s => comparable(s.t));
-    $('tabla-series').innerHTML = !orden.length ? '' : `<thead><tr><th>Serie</th><th>Vatios máx.</th><th>RPE</th>${conPct ? '<th>% de tu máximo</th>' : ''}</tr></thead><tbody>`
+    $('tabla-series').innerHTML = !orden.length ? '' : `<thead><tr><th>Serie</th><th>Vatios máx.</th><th>RPE</th>${conPct ? '<th>% de tu máximo</th>' : ''}<th></th></tr></thead><tbody>`
       + orden.map(s => `<tr><td>${s.tipo}<small>${fmtDur(s.t)}</small></td><td>${fmt(s.w)} W</td><td>${s.rpe}</td>`
-        + (conPct ? `<td>${comparable(s.t) ? fmt(s.w / curva.V(s.t) * 100) + ' %' : '—'}</td>` : '') + '</tr>').join('') + '</tbody>';
+        + (conPct ? `<td>${comparable(s.t) ? fmt(s.w / curva.V(s.t) * 100) + ' %' : '—'}</td>` : '') + `<td><button type="button" class="serie-quitar" data-t="${s.t}" aria-label="Quitar de la curva ${s.tipo} ${fmtDur(s.t)}">${icono('papelera')}</button></td></tr>`).join('') + '</tbody>';
     const pasadas = conPct && orden.some(s => comparable(s.t) && s.w > curva.V(s.t) * 1.005);
-    $('ley-series').textContent = (mejores.length < orden.length ? 'Con varias series del mismo tiempo, en la curva sale la de más vatios. ' : '') + (!conPct ? '' : '«% de tu máximo» compara los vatios de la serie con lo máximo que tu curva estima para ese mismo tiempo.'
+    $('ley-series').textContent = !conPct ? '' : '«% de tu máximo» compara los vatios de la serie con lo máximo que tu curva estima para ese mismo tiempo.'
       + (pasadas ? ' Si una serie pasa del 100 %, tus esfuerzos máximos seguramente se han quedado cortos: conviene repetirlos.' : '')
-      + (orden.some(s => !comparable(s.t)) ? ' Las series de menos de 1 minuto o más de 2 horas no se comparan.' : ''));
+      + (orden.some(s => !comparable(s.t)) ? ' Las series de menos de 1 minuto o más de 2 horas no se comparan.' : '');
+    $('curva-borrar').style.display = orden.length ? '' : 'none';
+    $('curva-deshacer').style.display = enCurvaAntes ? '' : 'none';
   }
 
   function dibujarPotencia(curva, orden) {
@@ -521,7 +538,8 @@
     let finSerie = ml;
     for (const q of orden) {
       const x = X(q.t) + 8, y = Y(q.w) + 30;
-      const texto = [`${fmt(q.w)} W · RPE ${q.rpe}`, `${fmt(q.w)} W`].find(r => x - r.length * 7.2 > finSerie);
+      const texto = [`${fmt(q.w)} W · RPE ${q.rpe}`, `${fmt(q.w)} W`].find(r => x - r.length * 7.2 > finSerie
+        && !orden.some(o => o !== q && X(o.t) + 13 > x - r.length * 7.2 && X(o.t) - 13 < x && Math.abs(Y(o.w) - (y - 4)) < 19));
       if (!texto || y > H - mb - 4) continue;
       finSerie = x + 4;
       s += `<text class="g-est-texto" x="${x}" y="${y}" text-anchor="end">${texto}</text>`;
@@ -698,7 +716,7 @@
     if (!c) return;
     series[e.target.closest('.serie-fila').dataset.i][c] = e.target.value;
     e.target.classList.remove('mal');
-    pintarBotonEjemplo(); guardar(); pintarPendiente(hayPendiente());
+    pintarBotonEjemplo(); guardar(); pintarEstado();
   };
   $('series-filas').addEventListener('input', alCambiarSerie);
   $('series-filas').addEventListener('click', e => {
@@ -706,7 +724,7 @@
     if (!boton) return;
     series.splice(boton.closest('.serie-fila').dataset.i, 1);
     if (!series.length) series = [serieVacia()];
-    construirSeries(); guardar(); pintarPendiente(hayPendiente());
+    construirSeries(); guardar(); pintarEstado();
   });
   $('serie-mas').addEventListener('click', () => {
     series.push({ ...serieVacia(), tipo: series[series.length - 1].tipo });
@@ -717,7 +735,19 @@
     series = EJEMPLO_SERIES.map(([tipo, min, seg, w, rpe]) => ({ tipo, min: String(min), seg: String(seg), w: String(w), rpe: String(rpe) }));
     construirSeries(); pasarACurva();
   });
-  $('serie-borrar').addEventListener('click', () => { series = [serieVacia()]; construirSeries(); pasarACurva(); });
+  const quitarDeCurva = quedan => {
+    enCurvaAntes = enCurva; enCurva = quedan;
+    calcular(); pintarBotonEjemplo(); pintarEstado();
+  };
+  $('tabla-series').addEventListener('click', e => {
+    const boton = e.target.closest('.serie-quitar');
+    if (boton) quitarDeCurva(enCurva.filter(q => q.t !== Number(boton.dataset.t)));
+  });
+  $('curva-borrar').addEventListener('click', () => quitarDeCurva([]));
+  $('curva-deshacer').addEventListener('click', () => {
+    enCurva = enCurvaAntes; enCurvaAntes = null;
+    calcular(); pintarBotonEjemplo(); pintarEstado();
+  });
   $('serie-actualizar').addEventListener('click', pasarACurva);
   $('cambiar-tema').addEventListener('click', () => {
     const actual = localStorage.getItem(CLAVE_TEMA) || 'auto';
@@ -746,7 +776,7 @@
   aplicarTema();
   cargar();
   construirSeries();
-  pintarPendiente(hayPendiente());
+  pintarEstado();
   aplicarModo(modo);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

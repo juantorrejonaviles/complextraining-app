@@ -33,7 +33,7 @@ main.ancho-calc { max-width: 980px; }
   .tabla-entrada td.lbl { font-size: 0.8rem; white-space: normal; width: 64px; }
   .tabla-entrada th { padding: 0 2px 6px; font-size: 0.66rem; }
 }
-input.mal { border-color: var(--peligro) !important; background: var(--peligro-suave) !important; }
+input.mal, .serie-fila select.mal { border-color: var(--peligro) !important; background: var(--peligro-suave) !important; }
 
 .extras { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .extras .campo { margin-top: 16px; flex: 1 1 160px; max-width: 240px; }
@@ -129,6 +129,10 @@ input.mal { border-color: var(--peligro) !important; background: var(--peligro-s
   .serie-fila .s-quitar { order: 1; justify-self: end; }
   .serie-fila .s-min, .serie-fila .s-seg, .serie-fila .s-w, .serie-fila .s-rpe { order: 2; }
 }
+.tabla-series .serie-quitar { width: 40px; height: 40px; margin: -6px 0 -6px auto; }
+.tabla-series td:last-child { width: 48px; padding-left: 0; padding-right: 0; }
+.curva-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.curva-acciones .boton-secundario { flex: 0 1 auto; padding: 10px 16px; }
 .serie-actualizar { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; text-align: center; }
 .serie-actualizar .boton-principal { width: calc((100% - 20px) / 3); min-width: 220px; margin: 0; }
 .serie-actualizar span:empty { display: none; }
@@ -141,7 +145,7 @@ input.mal { border-color: var(--peligro) !important; background: var(--peligro-s
 .tabla-series th:first-child, .tabla-series td:first-child { text-align: left; }
 .tabla-series td:first-child { font-weight: 700; }
 .tabla-series td small { display: block; font-weight: 600; color: var(--tenue); font-size: 0.76rem; }
-@media (max-width: 480px) { .tabla-series th, .tabla-series td { padding: 9px 4px; } }
+@media (max-width: 480px) { .tabla-series th, .tabla-series td { padding: 9px 4px; } .tabla-series th { white-space: normal; vertical-align: bottom; } .tabla-series td:last-child { width: 40px; } }
 
 /* zonas */
 .tabla-zonas { border-collapse: collapse; width: 100%; }

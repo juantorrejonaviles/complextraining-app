@@ -7,8 +7,8 @@
   <meta name="description" content="Calculadora de zonas y rendimiento: tus zonas de entrenamiento, tu curva de fatiga y lo que podrías sostener en cada duración.">
   <title>ComplexTraining · Calculadora de zonas y rendimiento</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilos.css?v=54">
-  <link rel="stylesheet" href="css/calculadora.css?v=54">
+  <link rel="stylesheet" href="css/estilos.css?v=55">
+  <link rel="stylesheet" href="css/calculadora.css?v=55">
 </head>
 <body class="pagina-calc">
   <header class="cabecera">
@@ -125,7 +125,7 @@
     <!-- Series con RPE (solo ciclismo) -->
     <section class="tarjeta" id="caja-series">
       <div class="titulo-tarjeta"><span data-icono="series"></span><h2>Tus series y su RPE</h2></div>
-      <p class="pequeno">Apunta los datos de tu serie final: el tipo, el tiempo, la potencia máxima que conseguiste en ese tiempo y el RPE, de 1 (muy fácil) a 10 (no podías más). Cuando cambies algo, pulsa «Actualizar curva».</p>
+      <p class="pequeno">Apunta los datos de tu serie final: el tipo, el tiempo, la potencia máxima que conseguiste en ese tiempo y el RPE, de 1 (muy fácil) a 10 (no podías más). Al pulsar «Actualizar curva», la serie se añade a la curva. Si ya había una de ese mismo tiempo, la sustituye; las demás se quedan como están.</p>
       <div id="series-filas"></div>
       <div class="serie-actualizar">
         <button type="button" class="boton-principal" id="serie-actualizar">Actualizar curva</button>
@@ -134,7 +134,6 @@
       <div class="botones-fila">
         <button type="button" class="boton-secundario" id="serie-mas"><span data-icono="mas"></span>Añadir serie</button>
         <button type="button" class="boton-secundario" id="serie-ejemplo"><span data-icono="descargar"></span>Cargar series de ejemplo</button>
-        <button type="button" class="boton-secundario" id="serie-borrar"><span data-icono="papelera"></span>Borrar series</button>
       </div>
       <div class="avisos" id="avisos-series" aria-live="polite"></div>
     </section>
@@ -145,6 +144,10 @@
       <p class="pequeno" id="n-potencia"></p>
       <div class="grafica-calc" id="graf-rpe"></div>
       <div class="desliza"><table class="tabla-series" id="tabla-series"></table></div>
+      <div class="curva-acciones">
+        <button type="button" class="boton-secundario" id="curva-borrar"><span data-icono="papelera"></span>Borrar toda la curva</button>
+        <button type="button" class="boton-secundario" id="curva-deshacer">Deshacer el borrado</button>
+      </div>
       <p class="leyenda" id="ley-series"></p>
     </section>
 
@@ -170,7 +173,7 @@
     </footer>
   </main>
 
-  <script src="js/iconos.js?v=54"></script>
-  <script src="js/calculadora.js?v=54"></script>
+  <script src="js/iconos.js?v=55"></script>
+  <script src="js/calculadora.js?v=55"></script>
 </body>
 </html>
