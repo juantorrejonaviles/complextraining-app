@@ -951,6 +951,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, .boton-secund
 .valoracion > div { display: flex; flex-direction: column; gap: 2px; color: var(--texto-2); }
 .valoracion > div > b { font-size: 0.96rem; color: color-mix(in srgb, var(--v) 65%, var(--texto)); }
 .valoracion-mejor { margin-top: 3px; color: var(--texto); }
+.valoracion + .doble-sesion { margin-top: 12px; }
 .programado-rec { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--borde); }
 @media (max-width: 440px) { .selector-programado button { font-size: 0.68rem; padding: 6px 2px; letter-spacing: -0.02em; } }
 @media (max-width: 380px) { .selector-programado button { font-size: 0.6rem; } .selector-programado button .ico { width: 18px; height: 18px; } }

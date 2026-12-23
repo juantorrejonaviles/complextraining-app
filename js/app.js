@@ -376,7 +376,25 @@ function recomendacionDe(registro) {
   const diasCompeticion = fechaValida(comp) ? diasEntre(registro.fecha, comp) : null;
   const rec = recomendar(registro, anteriores, metricaHoy, { datosAntiguos: antiguos ? hueco : 0, fase, diasCompeticion });
   const valoracion = valorarDia(programadosDe(registro), registro, anteriores, metricaHoy, rec, { diasCompeticion });
-  return { rec, metricas, metricaHoy, hastaHoy, valoracion };
+  // Si lo programado es adecuado, eso es el entreno del día y lo demás son opciones para cambiarlo.
+  const sigue = valoracion?.nivel === 'bien';
+  const plan = {
+    sigue,
+    tipos: sigue ? valoracion.tipos : [rec.tipo],
+    alternativas: (sigue ? [rec.tipo, ...rec.alternativas] : rec.alternativas).filter(t => !sigue || !valoracion.tipos.includes(t)),
+    conRecomendado: !sigue || valoracion.tipos.includes(rec.tipo), // los motivos de la app hablan de su recomendado
+    fuerza: fuerzaSegunPrograma(valoracion, registro, anteriores, metricaHoy, rec, { fase, diasCompeticion })
+  };
+  return { rec, metricas, metricaHoy, hastaHoy, valoracion, plan };
+}
+
+/* Las dos sesiones del día, con las horas que deben pasar entre ellas. */
+function pintarDoble(manana, tarde, horas) {
+  return `<div class="doble-sesion">
+        <div class="alternativa tipo-${manana}"><span class="alt-icono">${icono(manana)}</span><div><small>Mañana</small><b>${ENTRENOS[manana].titulo}</b></div></div>
+        <span class="doble-separa">${icono('reloj')}<span>≥ ${horas} h</span></span>
+        <div class="alternativa tipo-${tarde}"><span class="alt-icono">${icono(tarde)}</span><div><small>Tarde</small><b>${ENTRENOS[tarde].titulo}</b></div></div>
+      </div>`;
 }
 
 function mostrarRecomendacion(registro) {
@@ -388,43 +406,42 @@ function mostrarRecomendacion(registro) {
     return;
   }
 
-  const { rec, metricas, metricaHoy, hastaHoy, valoracion } = recomendacionDe(registro);
+  const { rec, metricas, metricaHoy, hastaHoy, valoracion, plan } = recomendacionDe(registro);
+  const [tipoDia] = plan.tipos;
+  const dobleProgramada = plan.sigue && plan.tipos.length > 1;
+  const aviso = plan.conRecomendado ? rec.aviso : rec.aviso.replace('Rebajado por cómo te has levantado hoy.', '').trim();
 
-  caja.className = `tarjeta recomendacion tipo-${rec.tipo}`;
+  caja.className = `tarjeta recomendacion tipo-${tipoDia}`;
   void caja.offsetWidth; // reinicia la animación de entrada
   caja.classList.add('aparece');
   caja.innerHTML = `
     ${RECOMENDACION_PROVISIONAL ? '<p class="provisional">Recomendación provisional: umbrales por validar</p>' : ''}
-    ${valoracion ? `<div class="programado-rec">
+    ${valoracion && !plan.sigue ? `<div class="programado-rec">
       <p class="subtitulo">Tenías programado: ${nombresProgramados(valoracion.tipos)} ${botonAyuda('programado')}</p>
       ${pintarValoracion(valoracion)}
     </div>` : ''}
     <div class="rec-cabeza">
-      <div class="rec-icono">${icono(rec.tipo)}</div>
+      <div class="rec-icono">${icono(tipoDia)}</div>
       <div>
-        <p class="subtitulo">Entreno recomendado ${botonAyuda('recomendacion')}</p>
-        <h3>${rec.titulo}</h3>
+        <p class="subtitulo">${plan.sigue ? `Tu entreno programado ${botonAyuda('programado')}` : `Entreno recomendado ${botonAyuda('recomendacion')}`}</p>
+        <h3>${dobleProgramada ? nombresProgramados(plan.tipos) : ENTRENOS[tipoDia].titulo}</h3>
       </div>
     </div>
-    <p class="rec-detalle">${rec.detalle}</p>
-    ${rec.motivoFuerza ? `<p class="fase-rec fuerza-rec">${icono('fuerza_inf')}<span>${rec.motivoFuerza}</span></p>` : ''}
+    ${plan.sigue ? pintarValoracion(valoracion) : ''}
+    ${dobleProgramada ? pintarDoble(plan.tipos[0], plan.tipos[1], HORAS_ENTRE_SESIONES) : `<p class="rec-detalle">${ENTRENOS[tipoDia].detalle}</p>`}
+    ${rec.motivoFuerza && plan.conRecomendado ? `<p class="fase-rec fuerza-rec">${icono('fuerza_inf')}<span>${rec.motivoFuerza}</span></p>` : ''}
     ${rec.motivoSeries ? `<p class="fase-rec tipo-${rec.tipo}">${icono(rec.tipo)}<span>${rec.motivoSeries}</span></p>` : ''}
-    ${rec.motivoFase ? `<p class="fase-rec">${icono('capas')}<span>${rec.motivoFase}</span></p>` : ''}
-    ${(rec.alternativas || []).length ? `<div class="alternativas">
-      <p class="subtitulo">También vale hoy ${botonAyuda('alternativas')}</p>
-      ${rec.alternativas.map(t => `<div class="alternativa tipo-${t}"><span class="alt-icono">${icono(t)}</span><div><b>${ENTRENOS[t].titulo}</b><span>${ENTRENOS[t].zona}</span></div></div>`).join('')}
+    ${rec.motivoFase && plan.conRecomendado ? `<p class="fase-rec">${icono('capas')}<span>${rec.motivoFase}</span></p>` : ''}
+    ${plan.alternativas.length ? `<div class="alternativas">
+      <p class="subtitulo">${plan.sigue ? 'Si prefieres cambiarlo, también vale' : 'También vale hoy'} ${botonAyuda('alternativas')}</p>
+      ${plan.alternativas.map(t => `<div class="alternativa tipo-${t}"><span class="alt-icono">${icono(t)}</span><div><b>${ENTRENOS[t].titulo}</b><span>${ENTRENOS[t].zona}</span></div></div>`).join('')}
     </div>` : ''}
-    ${rec.fuerza ? `<div class="alternativas">
-      <p class="subtitulo">Doble sesión: complemento de fuerza ${botonAyuda('doble')}</p>
-      ${rec.fuerza.doble ? `<div class="doble-sesion">
-        <div class="alternativa tipo-${rec.fuerza.doble.manana}"><span class="alt-icono">${icono(rec.fuerza.doble.manana)}</span><div><small>Mañana</small><b>${ENTRENOS[rec.fuerza.doble.manana].titulo}</b></div></div>
-        <span class="doble-separa">${icono('reloj')}<span>≥ ${rec.fuerza.doble.horas} h</span></span>
-        <div class="alternativa tipo-${rec.fuerza.doble.tarde}"><span class="alt-icono">${icono(rec.fuerza.doble.tarde)}</span><div><small>Tarde</small><b>${ENTRENOS[rec.fuerza.doble.tarde].titulo}</b></div></div>
-      </div>
-      <p class="pequeno doble-texto">${rec.fuerza.doble.texto} ${rec.fuerza.motivo}</p>` :
-      `<div class="alternativa tipo-${rec.fuerza.tipo}"><span class="alt-icono">${icono(rec.fuerza.tipo)}</span><div><b>${ENTRENOS[rec.fuerza.tipo].titulo}</b><span>${rec.fuerza.motivo}</span></div></div>`}
+    ${plan.fuerza ? `<div class="alternativas">
+      <p class="subtitulo">${plan.fuerza.opcional ? 'Doble sesión, si te apetece' : 'Doble sesión: complemento de fuerza'} ${botonAyuda('doble')}</p>
+      ${pintarDoble(plan.fuerza.doble.manana, plan.fuerza.doble.tarde, plan.fuerza.doble.horas)}
+      <p class="pequeno doble-texto">${plan.fuerza.doble.texto} ${plan.fuerza.motivo}</p>
     </div>` : ''}
-    ${rec.aviso ? `<p class="aviso-rec">${icono('aviso')}<span>${rec.aviso}</span></p>` : ''}
+    ${aviso ? `<p class="aviso-rec">${icono('aviso')}<span>${aviso}</span></p>` : ''}
     ${rec.sinMatriz ? '' : `<div class="matriz-bloque">
       ${pintarMatriz(rec.cuadrante)}
       <div>
@@ -628,17 +645,15 @@ function pintarEstadoHoy() {
   const racha = calcularRacha(registros);
   let principal;
   if (r) {
-    const { rec, valoracion } = recomendacionDe(r);
+    const { rec, valoracion, plan } = recomendacionDe(r);
     // si lo programado es adecuado, eso es lo que toca; si no, manda la recomendación
-    const sigue = valoracion?.nivel === 'bien';
-    const tipo = sigue ? valoracion.tipos[0] : rec.tipo;
+    const { sigue, tipos: [tipo] } = plan;
     const doble = valoracion?.tipos.length > 1;
-    const alts = (rec.alternativas || []).map(t => NOMBRE_CORTO[t]).join(', ') + (rec.fuerza ? ` · + ${ENTRENOS[rec.fuerza.tipo].titulo.toLowerCase()}` : '');
+    const alts = plan.alternativas.map(t => NOMBRE_CORTO[t]).join(', ') + (plan.fuerza && !plan.fuerza.opcional ? ` · + ${ENTRENOS[plan.fuerza.tipo].titulo.toLowerCase()}` : '');
     principal = `<button type="button" class="estado-principal tipo-${tipo}" data-ir="recomendacion">
       <span class="rec-icono">${icono(tipo)}</span>
       <span class="estado-texto"><span class="subtitulo">${sigue ? 'Hoy toca · lo programado' : 'Hoy toca'}</span><b>${sigue && doble ? nombresProgramados(valoracion.tipos) : ENTRENOS[tipo].titulo}</b>${valoracion && !sigue
         ? `<small>Programado: ${nombresProgramados(valoracion.tipos)} · ${valoracion.solo ? `mejor solo ${NOMBRE_CORTO[valoracion.solo]}` : valoracion.nivel === 'no' ? (doble ? 'no son adecuados hoy' : 'no es adecuado hoy') : 'con cuidado'}</small>`
-        : sigue && !valoracion.tipos.includes(rec.tipo) ? `<small>La app te propondría: ${rec.titulo}</small>`
         : alts && !(sigue && doble) ? `<small>También vale: ${alts}</small>` : ''}</span>
       ${icono('chevron', 'estado-flecha')}
     </button>`;

@@ -512,6 +512,43 @@ function valorarDia(tipos, hoy, historial, metricas, rec, opciones = {}) {
 }
 
 /*
+ * COMPLEMENTO DE FUERZA SEGÚN LO PROGRAMADO: la doble sesión que se propone tiene
+ * que encajar con lo que has elegido (corregido el 23-12-2026).
+ *   - nada programado, o lo programado no encaja hoy -> la propuesta normal
+ *   - ya has programado dos sesiones o descanso       -> nada
+ *   - has programado solo fuerza  -> esa misma fuerza por la tarde y bici por la mañana
+ *   - has programado otra cosa    -> eso por la mañana y, si toca fuerza, por la tarde
+ */
+function fuerzaSegunPrograma(valoracion, hoy, historial, metricas, rec, opciones = {}) {
+  const f = proponerFuerza(valoracion, hoy, historial, rec, opciones);
+  // nunca proponer una doble sesión que la propia app desaconsejaría al programarla (vas cargado, gran bajada…)
+  return f && valorarDia([f.doble.manana, f.doble.tarde], hoy, historial, metricas, rec, opciones).nivel === 'bien' ? f : null;
+}
+
+function proponerFuerza(valoracion, hoy, historial, rec, opciones) {
+  if (!valoracion) return rec.fuerza;
+  const { tipos, nivel } = valoracion;
+  const esFuerza = t => t.startsWith('fuerza');
+  if (nivel !== 'bien') return tipos.some(esFuerza) ? null : rec.fuerza;
+  if (rec.sinMatriz || tipos.length > 1 || tipos[0] === 'descanso') return null;
+  const [programado] = tipos;
+  if (esFuerza(programado)) {
+    if (!CALIDAD.includes(rec.tipo)) return null; // vas cargado: con la fuerza basta
+    // piernas por la tarde: por la mañana, nada de intensidad
+    const manana = programado === 'fuerza_inf' ? 'fondo' : rec.tipo;
+    return { tipo: programado, opcional: true, motivo: '',
+      doble: { manana, tarde: programado, horas: HORAS_ENTRE_SESIONES,
+        texto: `Solo si quieres hacer dos: ${ENTRENOS[manana].titulo.toLowerCase().replace('vo2max', 'VO2max')} por la mañana y tu ${ENTRENOS[programado].titulo.toLowerCase()} por la tarde, con al menos ${HORAS_ENTRE_SESIONES} h entre las dos.` } };
+  }
+  const f = recomendarFuerza(hoy, historial, programado === 'caminar' ? 'recuperacion' : programado, rec.cuadrante, opciones.fase, opciones.diasCompeticion);
+  if (f && programado === 'caminar') {
+    f.doble.manana = 'caminar';
+    f.doble.texto = f.doble.texto.replace(ENTRENOS.recuperacion.titulo, ENTRENOS.caminar.titulo);
+  }
+  return f;
+}
+
+/*
  * AFINAMIENTO ANTES DE COMPETIR. El tapering solo hace falta si llegas con
  * fatiga; se decide con el readiness agudo frente al basal. En ciclismo más de
  * una semana es raro y más de dos, excesivo. Se baja el volumen y se mantiene
@@ -565,4 +602,4 @@ function consejoCompeticion(dias, metricas, diasDatos = 0) {
   return { titulo, clase: 'fresco', texto: 'Llegas sin fatiga marcada: no necesitas un afinamiento marcado. Mantén la frecuencia, baja un poco el volumen (sobre un 15–20 %), conserva un día de intensidad corto y haz una activación el día antes. Descansar de más también hace perder sensaciones.' };
 }
 
-if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, durezaMedia, seriesValidas, resumenSeries, recomendar, valorarProgramado, valorarDia, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
+if (typeof module !== 'undefined') module.exports = { familia, sesionesDe, hizo, cargaDia, minutosDia, durezaMedia, seriesValidas, resumenSeries, recomendar, valorarProgramado, valorarDia, fuerzaSegunPrograma, planCompeticion, FASES, FUERZA_SEMANA, calcularCuadrante, nivelReadiness, CUADRANTES, consejoCompeticion };
