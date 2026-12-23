@@ -7,6 +7,7 @@
    - Calidad: con 3 o más esfuerzos se mira cuánto se separa cada uno de la curva (residuos).
    - Modelo de comparación: potencia crítica de 2 parámetros (recta trabajo–tiempo).
    - Zonas: los límites son lo que la curva estima para 12 h, 4 h, 1 h, 15′, 5′ y 30″ (7 zonas, como en la app).
+   - Series con RPE (solo ciclismo): se dibujan sobre la curva de potencias estimadas. No entran en ningún cálculo del modelo.
    Nada se envía a ningún servidor; los datos se guardan solo en este navegador (CALC_CLAVE). */
 
 (function () {
@@ -33,8 +34,13 @@
 
   /* ---------- configuración ---------- */
   const NFILAS = 4;
-  const T_MIN = 240, T_MAX = 36000;            // duraciones válidas: 4 min – 10 h
-  const DUR_TABLA = [[300, '5′'], [600, '10′'], [1200, '20′'], [1800, '30′'], [3600, '1 h'], [7200, '2 h'], [10800, '3 h'], [18000, '5 h'], [28800, '8 h']];
+  // duraciones válidas de los esfuerzos: ciclismo 1 min – 2 h, carrera 4 min – 10 h
+  const RANGO = { bici: [60, 7200], carrera: [240, 36000] };
+  const RANGO_TXT = { bici: '1 minuto y 2 horas', carrera: '4 minutos y 10 horas' };
+  const DUR_TABLA = {
+    bici: [[60, '1′'], [240, '4′'], [360, '6′'], [480, '8′'], [600, '10′'], [720, '12′'], [1200, '20′'], [1800, '30′'], [3600, '1 h'], [7200, '2 h']],
+    carrera: [[300, '5′'], [600, '10′'], [1200, '20′'], [1800, '30′'], [3600, '1 h'], [7200, '2 h'], [10800, '3 h'], [18000, '5 h'], [28800, '8 h']]
+  };
   const T_LIM = [43200, 14400, 3600, 900, 300, 30];   // límites de zona: 12 h, 4 h, 1 h, 15′, 5′, 30″
   const K_DEF = { bici: 0, carrera: 0.06 };
   const K_MAX = 0.12;
@@ -59,7 +65,7 @@
   ];
   const TXT = {
     bici: {
-      inst: 'Duración y potencia media de cada esfuerzo máximo, de 4 minutos a 10 horas. Los dos primeros son obligatorios.',
+      inst: 'Duración y potencia media de cada esfuerzo máximo, de 1 minuto a 2 horas. Los dos primeros son obligatorios.',
       cab: ['', 'Minutos', 'Segundos', 'Vatios'], mag: 'potencia',
       tEst: 'Potencias estimadas', tCP: 'Tu CP y tu W′', lCP: 'Potencia crítica (CP)', lWP: 'W′ (reserva de trabajo)',
       nCP: 'Modelo clásico de 2 parámetros (recta trabajo–tiempo) con tus mismos esfuerzos. Funciona bien entre 2 y 20 minutos; fuera de ahí, tómalo como orientativo.',
@@ -81,13 +87,22 @@
   const CAMPOS = { bici: ['min', 'seg', 'pot'], carrera: ['met', 'min', 'seg'] };
   const ATRIB = { min: [0, 600, 'min'], seg: [0, 59, 'seg'], pot: [1, 2500, 'W'], met: [0, 300000, 'm'] };
 
+  // Series con RPE. Solo se comparan con la curva las que duran entre 1 min y 2 h, como las potencias estimadas.
+  const S_MIN = 5, S_MAX = 36000, S_MAX_FILAS = 20;
+  const TIPOS_SERIE = ['Fondo', 'Tempo', 'Umbral', 'VO₂máx', 'Anaeróbica', 'Sprint', 'Otra'];
+  const CAMPOS_SERIE = [['min', 'Minutos', 0, 600, 'min'], ['seg', 'Segundos', 0, 59, 'seg'], ['w', 'Vatios máx.', 1, 2500, 'W']];
+  const EJEMPLO_SERIES = [['VO₂máx', 3, 0, 500, 9], ['Umbral', 10, 0, 430, 7], ['Tempo', 20, 0, 380, 6], ['Fondo', 90, 0, 290, 3]];
+
   /* ---------- estado (se guarda en este navegador) ---------- */
   let modo = 'bici';
   const kModo = { ...K_DEF };
   let valores = { bici: {}, carrera: {} };
+  const serieVacia = () => ({ tipo: 'VO₂máx', min: '', seg: '', w: '', rpe: '' });
+  let series = [serieVacia()];   // lo escrito en la cartela
+  let enCurva = [];              // las series ya pasadas a la curva con «Actualizar curva»
 
   function guardar() {
-    try { localStorage.setItem(CALC_CLAVE, JSON.stringify({ modo, k: kModo, v: valores, peso: $('peso').value, fc: $('fcmax').value })); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem(CALC_CLAVE, JSON.stringify({ modo, k: kModo, v: valores, series, enCurva, peso: $('peso').value, fc: $('fcmax').value })); } catch { /* sin almacenamiento */ }
   }
   function cargar() {
     try {
@@ -96,6 +111,18 @@
       if (s.modo === 'bici' || s.modo === 'carrera') modo = s.modo;
       for (const m of ['bici', 'carrera']) { const x = parseFloat(s.k?.[m]); if (x >= 0 && x <= K_MAX) kModo[m] = x; }
       if (s.v) valores = { bici: s.v.bici || {}, carrera: s.v.carrera || {} };
+      if (Array.isArray(s.series) && s.series.length) {
+        series = s.series.slice(0, S_MAX_FILAS).map(x => {
+          const limpia = serieVacia();
+          for (const c of ['min', 'seg', 'w', 'rpe']) limpia[c] = String(x?.[c] ?? '').replace(/[^0-9.]/g, '');
+          if (TIPOS_SERIE.includes(x?.tipo)) limpia.tipo = x.tipo;
+          return limpia;
+        });
+      }
+      if (Array.isArray(s.enCurva)) {
+        enCurva = s.enCurva.slice(0, S_MAX_FILAS).filter(q => TIPOS_SERIE.includes(q?.tipo) && [q.t, q.w, q.rpe].every(Number.isFinite)
+          && q.t >= S_MIN && q.t <= S_MAX && q.w > 0 && q.w <= 2500 && q.rpe >= 1 && q.rpe <= 10);
+      }
       if (s.peso) $('peso').value = s.peso;
       if (s.fc) $('fcmax').value = s.fc;
     } catch { /* datos guardados rotos: se ignoran */ }
@@ -161,7 +188,7 @@
         y = d / t;
         if (y > 7) { ojo.push(et + `sale un ritmo de ${fmtRitmo(1000 / y, true)}, que no parece real. Revisa la distancia y el tiempo.`); eM.classList.add('mal'); continue; }
       }
-      if (t < T_MIN || t > T_MAX) { ojo.push(et + `la duración tiene que estar entre 4 minutos y 10 horas (has puesto ${fmtDur(t)}). No se usa en el cálculo.`); eMin.classList.add('mal'); continue; }
+      if (t < RANGO[modo][0] || t > RANGO[modo][1]) { ojo.push(et + `la duración tiene que estar entre ${RANGO_TXT[modo]} (has puesto ${fmtDur(t)}). No se usa en el cálculo.`); eMin.classList.add('mal'); continue; }
       pts.push({ t, y, fila: i });
     }
     pts.sort((a, b) => a.t - b.t);
@@ -180,6 +207,65 @@
     if (pts.length >= 2 && pts[pts.length - 1].t < 2 * pts[0].t)
       ojo.push('Tus esfuerzos duran casi lo mismo. Para que la curva sea fiable, el más largo debería durar al menos el doble que el más corto.');
     return { pts, err, ojo };
+  }
+
+  /* ---------- series con RPE ---------- */
+  const serieEnBlanco = s => ['min', 'seg', 'w', 'rpe'].every(c => s[c] === '');
+
+  function construirSeries() {
+    $('series-filas').innerHTML = series.map((s, i) => {
+      const et = `Serie ${i + 1}, `;
+      return `<div class="serie-fila" data-i="${i}">`
+        + `<label class="s-tipo"><span>Tipo de serie</span><select data-c="tipo" aria-label="${et}tipo">${TIPOS_SERIE.map(t => `<option${t === s.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`
+        + CAMPOS_SERIE.map(([c, n, mn, mx, ph]) => `<label class="s-${c}"><span>${n}</span><input type="number" inputmode="numeric" data-c="${c}" min="${mn}" max="${mx}" step="1" placeholder="${ph}" value="${s[c]}" aria-label="${et}${n.toLowerCase()}"></label>`).join('')
+        + `<label class="s-rpe"><span>RPE</span><select data-c="rpe" aria-label="${et}RPE"><option value="">1–10</option>${Array.from({ length: 10 }, (_, k) => `<option${String(k + 1) === s.rpe ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></label>`
+        + `<button type="button" class="serie-quitar s-quitar" aria-label="Quitar serie ${i + 1}">${icono('papelera')}</button></div>`;
+    }).join('');
+    $('serie-mas').disabled = series.length >= S_MAX_FILAS;
+    pintarBotonEjemplo();
+  }
+  // el ejemplo solo se ofrece sin series apuntadas, para no borrar las del usuario
+  const pintarBotonEjemplo = () => { $('serie-ejemplo').style.display = series.every(serieEnBlanco) ? '' : 'none'; };
+
+  function leerSeries() {
+    const buenas = [], ojo = [];
+    series.forEach((s, i) => {
+      const fila = $('series-filas').children[i];
+      const marcar = (c, mal) => fila.querySelector(`[data-c="${c}"]`).classList.toggle('mal', mal);
+      ['min', 'seg', 'w', 'rpe'].forEach(c => marcar(c, false));
+      if (serieEnBlanco(s)) return;
+      const et = `Serie ${i + 1}: `;
+      const mi = Number(s.min), sg = Number(s.seg), t = mi * 60 + sg, w = Number(s.w), rpe = Number(s.rpe);
+      const faltan = [];
+      if (!(t > 0)) { faltan.push('la duración'); marcar('min', true); }
+      if (!(w > 0)) { faltan.push('los vatios'); marcar('w', true); }
+      if (!(rpe >= 1 && rpe <= 10)) { faltan.push('el RPE'); marcar('rpe', true); }
+      if (faltan.length) { ojo.push(`${et}completa ${faltan.join(', ').replace(/, ([^,]*)$/, ' y $1')}.`); return; }
+      if (sg >= 60) { ojo.push(et + 'los segundos van de 0 a 59.'); marcar('seg', true); return; }
+      if (t < S_MIN || t > S_MAX) { ojo.push(et + 'la duración tiene que estar entre 5 segundos y 10 horas.'); marcar('min', true); return; }
+      if (w > 2500) { ojo.push(et + 'esa potencia no parece válida.'); marcar('w', true); return; }
+      buenas.push({ t, w, rpe, tipo: s.tipo });
+    });
+    return { buenas, ojo };
+  }
+
+  // La curva de las series solo cambia al pulsar «Actualizar curva»; mientras tanto se avisa de lo pendiente.
+  function pasarACurva() {
+    const { buenas, ojo } = leerSeries();
+    enCurva = buenas;
+    calcular();
+    pintarAvisos([], ojo, [], $('avisos-series'));
+    pintarPendiente(hayPendiente());
+  }
+  function pintarPendiente(hay) {
+    $('serie-actualizar').classList.toggle('pendiente', hay);
+    $('serie-estado').textContent = hay ? 'Tienes cambios sin pasar a la curva.' : enCurva.length ? 'La curva está al día.' : '';
+  }
+  // ¿lo escrito coincide con lo que ya está en la curva?
+  function hayPendiente() {
+    const clave = q => [q.tipo, q.t, q.w, q.rpe].join('|');
+    const escritas = series.filter(s => !serieEnBlanco(s)).map(s => clave({ tipo: s.tipo, t: Number(s.min) * 60 + Number(s.seg), w: Number(s.w), rpe: Number(s.rpe) }));
+    return escritas.sort().join() !== enCurva.map(clave).sort().join();
   }
 
   /* ---------- modelos ---------- */
@@ -220,8 +306,7 @@
   }
 
   /* ---------- pintado ---------- */
-  function pintarAvisos(err, ojo, nota) {
-    const caja = $('avisos');
+  function pintarAvisos(err, ojo, nota, caja = $('avisos')) {
     caja.innerHTML = '';
     const poner = (lista, clase) => lista.forEach(t => { const d = document.createElement('div'); d.className = clase; d.textContent = t; caja.appendChild(d); });
     poner(err, 'error'); poner(ojo, 'ojo'); poner(nota, 'nota');
@@ -229,6 +314,12 @@
 
   function calcular() {
     guardar();
+    const curva = calcularCurva();
+    if (modo === 'bici') pintarSeries(curva);
+  }
+
+  // Pinta los resultados y devuelve la curva, o null si los esfuerzos aún no permiten calcularla.
+  function calcularCurva() {
     const { pts, err, ojo } = leerPuntos();
     const res = $('res');
     if (err.length || pts.length < 2) {
@@ -237,13 +328,13 @@
       else if (!err.length && !ojo.length) nota.push('Escribe tus esfuerzos o pulsa «Cargar ejemplo» para ver cómo funciona.');
       pintarAvisos(err, ojo, nota);
       res.classList.add('apagado');
-      return;
+      return null;
     }
     const pl = ajustePL(pts);
     if (!(pl.B < 0)) {
       pintarAvisos(['Con estos datos tu rendimiento no baja al alargar la duración, así que no se puede calcular una curva de fatiga. Revisa los esfuerzos.'], ojo, []);
       res.classList.add('apagado');
-      return;
+      return null;
     }
     pintarAvisos([], ojo, []);
     res.classList.remove('apagado');
@@ -288,7 +379,7 @@
     /* estimaciones */
     let cab = '<th></th>';
     let fila = `<td class="fila-nombre">${bici ? 'Potencia' + (peso ? ' · W/kg' : '') : 'Ritmo · km/h'}</td>`;
-    for (const [t, n] of DUR_TABLA) {
+    for (const [t, n] of DUR_TABLA[modo]) {
       const nv = nivelExtrap(t, t0, t1);
       cab += `<th class="${nv ? 'ext' + nv : ''}">${n}</th>`;
       const v = V(t);
@@ -350,6 +441,121 @@
       + '. Es una referencia general por porcentajes: no sale de tu curva y cambia con el calor, el cansancio y la duración del esfuerzo.';
 
     dibujarGrafica(pts, V, cc, cpOk, t0, t1);
+    return { V, t0, t1 };
+  }
+
+  /* ---------- curva de potencia con las series y su RPE ---------- */
+  const comparable = t => t >= RANGO.bici[0] && t <= RANGO.bici[1];
+  function pintarSeries(curva) {
+    const orden = [...enCurva].sort((a, b) => a.t - b.t || b.w - a.w || a.rpe - b.rpe);
+    // a la curva va la mejor serie de cada duración: más vatios y, a igualdad, menor RPE
+    const mejores = orden.filter((q, i) => !i || q.t !== orden[i - 1].t);
+
+    $('n-potencia').textContent = curva
+      ? (orden.length
+        ? 'La curva naranja es lo máximo que podrías sostener en cada duración. La morada es la potencia máxima que has conseguido en tus series para cada tiempo, y el número de cada punto es el RPE que le pusiste.'
+        : 'La curva naranja es lo máximo que podrías sostener en cada duración. Apunta tus series en la cartela de arriba, pulsa «Actualizar curva» y aparecerán aquí con su RPE.')
+      : (orden.length
+        ? 'De momento solo se ve la curva de tus series, con su RPE en cada punto. Completa al menos dos esfuerzos máximos en «Tus esfuerzos» para ver también tu curva de potencias estimadas.'
+        : 'Completa tus esfuerzos y tus series en las cartelas de arriba para ver aquí las dos curvas.');
+    $('graf-rpe').innerHTML = '';
+    if (curva || orden.length) dibujarPotencia(curva, mejores);
+
+    const conPct = curva && orden.some(s => comparable(s.t));
+    $('tabla-series').innerHTML = !orden.length ? '' : `<thead><tr><th>Serie</th><th>Vatios máx.</th><th>RPE</th>${conPct ? '<th>% de tu máximo</th>' : ''}</tr></thead><tbody>`
+      + orden.map(s => `<tr><td>${s.tipo}<small>${fmtDur(s.t)}</small></td><td>${fmt(s.w)} W</td><td>${s.rpe}</td>`
+        + (conPct ? `<td>${comparable(s.t) ? fmt(s.w / curva.V(s.t) * 100) + ' %' : '—'}</td>` : '') + '</tr>').join('') + '</tbody>';
+    const pasadas = conPct && orden.some(s => comparable(s.t) && s.w > curva.V(s.t) * 1.005);
+    $('ley-series').textContent = (mejores.length < orden.length ? 'Con varias series del mismo tiempo, en la curva sale la de más vatios. ' : '') + (!conPct ? '' : '«% de tu máximo» compara los vatios de la serie con lo máximo que tu curva estima para ese mismo tiempo.'
+      + (pasadas ? ' Si una serie pasa del 100 %, tus esfuerzos máximos seguramente se han quedado cortos: conviene repetirlos.' : '')
+      + (orden.some(s => !comparable(s.t)) ? ' Las series de menos de 1 minuto o más de 2 horas no se comparan.' : ''));
+  }
+
+  function dibujarPotencia(curva, orden) {
+    const g = $('graf-rpe');
+    const W = Math.max(300, Math.min(1000, Math.round(g.clientWidth) || 900));
+    const estrecho = W < 600;
+    const H = estrecho ? 340 : 440, ml = estrecho ? 42 : 66, mr = 14, mt = 24, mb = 52, iw = W - ml - mr, ih = H - mt - mb;
+    const ts = orden.map(s => s.t);
+    const tmin = Math.min(50, ...ts.map(t => t / 1.3)), tmax = Math.max(8400, ...ts.map(t => t * 1.1));
+    const [c0, c1] = RANGO.bici;
+    const X = t => ml + iw * Math.log(t / tmin) / Math.log(tmax / tmin);
+    const vs = orden.map(s => s.w);
+    if (curva) vs.push(curva.V(c0), curva.V(c1));
+    const vmax = Math.max(...vs) * 1.08, vmin = Math.min(...vs) * 0.8;
+    const paso = [25, 50, 100, 200, 500].find(p => (vmax - vmin) / p <= 8) || 500;
+    const ymax = Math.ceil(vmax / paso) * paso, ymin = Math.max(0, Math.floor(vmin / paso) * paso);
+    const Y = v => mt + ih * (1 - (v - ymin) / (ymax - ymin));
+
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva de potencias estimadas y curva de tus series con su RPE">`;
+    for (let v = ymin; v <= ymax + 1e-9; v += paso) {
+      s += `<line class="g-rejilla" x1="${ml}" y1="${Y(v)}" x2="${W - mr}" y2="${Y(v)}"/><text class="g-texto" x="${ml - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+    }
+    let finMarca = -Infinity;
+    for (const [t, n] of [[10, '10″'], [30, '30″'], [60, '1′'], [120, '2′'], [240, '4′'], [360, '6′'], [600, '10′'], [1200, '20′'], [1800, '30′'], [3600, '1 h'], [7200, '2 h'], [18000, '5 h'], [36000, '10 h']]) {
+      if (t < tmin || t > tmax) continue;
+      s += `<line class="g-rejilla" x1="${X(t)}" y1="${mt}" x2="${X(t)}" y2="${H - mb}" opacity=".6"/>`;
+      if (X(t) - finMarca < 36) continue;
+      finMarca = X(t);
+      s += `<text class="g-texto" x="${X(t)}" y="${H - mb + 18}" text-anchor="${W - X(t) < 20 ? 'end' : 'middle'}">${n}</text>`;
+    }
+    s += `<text class="g-texto" x="${ml + iw / 2}" y="${H - 8}" text-anchor="middle">Duración</text><text class="g-texto" x="${ml - 8}" y="${mt - 10}" text-anchor="end">W</text>`;
+
+    if (curva) {
+      const camino = (a, b) => Array.from({ length: 121 }, (_, k) => { const t = a * (b / a) ** (k / 120); return `${k ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(curva.V(t)).toFixed(1)}`; }).join(' ');
+      s += `<path class="g-pl" d="${camino(c0, c1)}" stroke-width="2" opacity=".45"/><path class="g-pl" d="${camino(curva.t0, curva.t1)}" stroke-width="3"/>`;
+      let finTexto = -Infinity;
+      for (const [t] of DUR_TABLA.bici) {
+        const x = X(t), y = Y(curva.V(t));
+        s += `<circle class="g-est" cx="${x}" cy="${y}" r="5"/>`;
+        // el vatiaje se escribe solo si no pisa la etiqueta anterior ni una serie (sigue estando al tocar y en la tabla)
+        if (x - finTexto < 44 || orden.some(q => Math.abs(X(q.t) - x) < 34 && Math.abs(Y(q.w) - (y - 18)) < 24)) continue;
+        finTexto = x;
+        s += `<text class="g-est-texto" x="${x + 4}" y="${y - 13}" text-anchor="middle">${fmt(curva.V(t))}</text>`;
+      }
+    }
+    s += `<line class="g-guia" y1="${mt}" y2="${H - mb}" style="display:none"/>`;
+    if (orden.length > 1) s += `<path class="g-rpe" d="${orden.map((q, i) => `${i ? 'L' : 'M'}${X(q.t).toFixed(1)} ${Y(q.w).toFixed(1)}`).join(' ')}" stroke-width="2"/>`;
+    for (const q of orden) s += `<circle class="g-rpe-punto" cx="${X(q.t)}" cy="${Y(q.w)}" r="13"/><text class="g-rpe-texto" x="${X(q.t)}" y="${Y(q.w) + 4.5}" text-anchor="middle">${q.rpe}</text>`;
+    // vatios y RPE escritos bajo cada punto; si no caben, solo los vatios, y si tampoco, se ven al tocar y en la tabla
+    let finSerie = ml;
+    for (const q of orden) {
+      const x = X(q.t) + 8, y = Y(q.w) + 30;
+      const texto = [`${fmt(q.w)} W · RPE ${q.rpe}`, `${fmt(q.w)} W`].find(r => x - r.length * 7.2 > finSerie);
+      if (!texto || y > H - mb - 4) continue;
+      finSerie = x + 4;
+      s += `<text class="g-est-texto" x="${x}" y="${y}" text-anchor="end">${texto}</text>`;
+    }
+    s += `<rect class="g-captura" x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+
+    const leyenda = (curva ? '<span><i></i>Potencias estimadas (W)</span>' : '') + (orden.length ? '<span><i class="l-rpe"></i>Potencia máxima en tus series, con su RPE</span>' : '');
+    g.innerHTML = `<div class="leyenda-movil">${leyenda}</div>${s}<div class="tip"></div>`;
+
+    const svg = g.querySelector('svg'), guia = g.querySelector('.g-guia'), tip = g.querySelector('.tip'), captura = g.querySelector('.g-captura');
+    const mover = ev => {
+      const r = svg.getBoundingClientRect(), esc = r.width / W;
+      let x = (ev.clientX - r.left) / esc;
+      const y = (ev.clientY - r.top) / esc;
+      const dist = q => Math.hypot(X(q.t) - x, Y(q.w) - y);
+      const cerca = orden.filter(q => dist(q) < 26).sort((a, b) => dist(a) - dist(b))[0];
+      // todas las series dibujadas en ese mismo punto
+      const juntas = cerca ? orden.filter(q => q.t === cerca.t && Math.abs(Y(q.w) - Y(cerca.w)) < 14) : [];
+      const t = cerca ? cerca.t : tmin * (tmax / tmin) ** Math.min(1, Math.max(0, (x - ml) / iw));
+      const lineas = juntas.map(q => `<div>${q.tipo} ${fmtDur(q.t)}: ${fmt(q.w)} W · RPE ${q.rpe}</div>`);
+      if (curva && comparable(t)) lineas.push(`<div>Máximo estimado: ${fmt(curva.V(t))} W</div>`);
+      if (!lineas.length) { ocultar(); return; }
+      x = X(t);
+      guia.setAttribute('x1', x); guia.setAttribute('x2', x); guia.style.display = '';
+      tip.innerHTML = `<b>${fmtDur(t)}${curva && comparable(t) && nivelExtrap(t, curva.t0, curva.t1) ? ' · extrapolado' : ''}</b>${lineas.join('')}`;
+      tip.style.display = 'block';
+      const caja = g.getBoundingClientRect(), px = ev.clientX - caja.left, ancho = tip.offsetWidth;
+      tip.style.left = Math.max(4, px + 14 + ancho > caja.width ? px - ancho - 14 : px + 14) + 'px';
+      tip.style.top = Math.max(4, ev.clientY - caja.top - tip.offsetHeight - 16) + 'px';
+    };
+    const ocultar = () => { guia.style.display = 'none'; tip.style.display = 'none'; };
+    captura.addEventListener('pointermove', mover);
+    captura.addEventListener('pointerdown', mover);
+    captura.addEventListener('pointerleave', ocultar);
   }
 
   /* ---------- gráfica SVG (colores del tema por CSS) ---------- */
@@ -358,7 +564,7 @@
     const W = Math.max(320, Math.min(1000, Math.round($('graf').clientWidth) || 900));
     const estrecho = W < 600;
     const H = estrecho ? 340 : 440, ml = estrecho ? 46 : 66, mr = 10, mt = 18, mb = 52, iw = W - ml - mr, ih = H - mt - mb;
-    const tmin = 120, tmax = 43200, bici = modo === 'bici', T = TXT[modo];
+    const bici = modo === 'bici', tmin = bici ? 50 : 120, tmax = 43200, T = TXT[modo];
     const fPL = bici ? V : t => 1000 / V(t);
     const fCC = bici ? t => cc.crit + cc.res / t : t => 1000 / (cc.crit + cc.res / t);
     const yP = bici ? q => q.y : q => 1000 / q.y;
@@ -380,8 +586,8 @@
       s += `<line class="g-rejilla" x1="${ml}" y1="${Y(v)}" x2="${W - mr}" y2="${Y(v)}"/>`;
       s += `<text class="g-texto" x="${ml - 8}" y="${Y(v) + 4}" text-anchor="end">${bici ? fmt(v) : fmtRitmo(v)}</text>`;
     }
-    const marcas = [[120, '2′'], [300, '5′'], [600, '10′'], [1200, '20′'], [2400, '40′'], [3600, '1 h'], [7200, '2 h'], [14400, '4 h'], [28800, '8 h'], [43200, '12 h']]
-      .filter(([t]) => !estrecho || ![2400, 7200, 28800].includes(t));
+    const marcas = [[60, '1′'], [120, '2′'], [300, '5′'], [600, '10′'], [1200, '20′'], [2400, '40′'], [3600, '1 h'], [7200, '2 h'], [14400, '4 h'], [28800, '8 h'], [43200, '12 h']]
+      .filter(([t]) => t >= tmin && (!estrecho || ![120, 2400, 7200, 28800].includes(t) || (!bici && t === 120)));
     for (const [t, n] of marcas) {
       s += `<line class="g-rejilla" x1="${X(t)}" y1="${mt}" x2="${X(t)}" y2="${H - mb}" opacity=".6"/>`;
       s += `<text class="g-texto" x="${X(t)}" y="${H - mb + 18}" text-anchor="middle">${n}</text>`;
@@ -461,6 +667,7 @@
     const T = TXT[m];
     $('inst').textContent = T.inst;
     $('caja-peso').style.display = m === 'bici' ? '' : 'none';
+    $('caja-series').style.display = $('caja-potencia').style.display = m === 'bici' ? '' : 'none';
     $('t-est').textContent = T.tEst; $('t-cp').textContent = T.tCP;
     $('l-cp').textContent = T.lCP; $('l-wp').textContent = T.lWP;
     $('n-cp').textContent = T.nCP; $('n-graf').textContent = T.nGraf;
@@ -486,6 +693,32 @@
     valores[modo] = {}; $('peso').value = ''; $('fcmax').value = '';
     construirFilas(); calcular();
   });
+  const alCambiarSerie = e => {
+    const c = e.target.dataset.c;
+    if (!c) return;
+    series[e.target.closest('.serie-fila').dataset.i][c] = e.target.value;
+    e.target.classList.remove('mal');
+    pintarBotonEjemplo(); guardar(); pintarPendiente(hayPendiente());
+  };
+  $('series-filas').addEventListener('input', alCambiarSerie);
+  $('series-filas').addEventListener('click', e => {
+    const boton = e.target.closest('.serie-quitar');
+    if (!boton) return;
+    series.splice(boton.closest('.serie-fila').dataset.i, 1);
+    if (!series.length) series = [serieVacia()];
+    construirSeries(); guardar(); pintarPendiente(hayPendiente());
+  });
+  $('serie-mas').addEventListener('click', () => {
+    series.push({ ...serieVacia(), tipo: series[series.length - 1].tipo });
+    construirSeries(); guardar();
+    $('series-filas').lastElementChild.querySelector('select').focus();
+  });
+  $('serie-ejemplo').addEventListener('click', () => {
+    series = EJEMPLO_SERIES.map(([tipo, min, seg, w, rpe]) => ({ tipo, min: String(min), seg: String(seg), w: String(w), rpe: String(rpe) }));
+    construirSeries(); pasarACurva();
+  });
+  $('serie-borrar').addEventListener('click', () => { series = [serieVacia()]; construirSeries(); pasarACurva(); });
+  $('serie-actualizar').addEventListener('click', pasarACurva);
   $('cambiar-tema').addEventListener('click', () => {
     const actual = localStorage.getItem(CLAVE_TEMA) || 'auto';
     localStorage.setItem(CLAVE_TEMA, TEMAS[(TEMAS.indexOf(actual) + 1) % TEMAS.length]);
@@ -512,6 +745,8 @@
   ponerIconos();
   aplicarTema();
   cargar();
+  construirSeries();
+  pintarPendiente(hayPendiente());
   aplicarModo(modo);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

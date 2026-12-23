@@ -7,8 +7,8 @@
   <meta name="description" content="Calculadora de zonas y rendimiento: tus zonas de entrenamiento, tu curva de fatiga y lo que podrías sostener en cada duración.">
   <title>ComplexTraining · Calculadora de zonas y rendimiento</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilos.css?v=52">
-  <link rel="stylesheet" href="css/calculadora.css?v=52">
+  <link rel="stylesheet" href="css/estilos.css?v=53">
+  <link rel="stylesheet" href="css/calculadora.css?v=53">
 </head>
 <body class="pagina-calc">
   <header class="cabecera">
@@ -122,6 +122,32 @@
       </section>
     </div>
 
+    <!-- Series con RPE (solo ciclismo) -->
+    <section class="tarjeta" id="caja-series">
+      <div class="titulo-tarjeta"><span data-icono="series"></span><h2>Tus series y su RPE</h2></div>
+      <p class="pequeno">Apunta los datos de tu serie final: el tipo, el tiempo, la potencia máxima que conseguiste en ese tiempo y el RPE, de 1 (muy fácil) a 10 (no podías más). Cuando cambies algo, pulsa «Actualizar curva».</p>
+      <div id="series-filas"></div>
+      <div class="serie-actualizar">
+        <button type="button" class="boton-principal" id="serie-actualizar">Actualizar curva</button>
+        <span id="serie-estado" role="status"></span>
+      </div>
+      <div class="botones-fila">
+        <button type="button" class="boton-secundario" id="serie-mas"><span data-icono="mas"></span>Añadir serie</button>
+        <button type="button" class="boton-secundario" id="serie-ejemplo"><span data-icono="descargar"></span>Cargar series de ejemplo</button>
+        <button type="button" class="boton-secundario" id="serie-borrar"><span data-icono="papelera"></span>Borrar series</button>
+      </div>
+      <div class="avisos" id="avisos-series" aria-live="polite"></div>
+    </section>
+
+    <!-- Curva de potencia: estimaciones y series con RPE -->
+    <section class="tarjeta" id="caja-potencia">
+      <div class="titulo-tarjeta"><span data-icono="grafica"></span><h2>Tu curva de potencia y tu RPE</h2></div>
+      <p class="pequeno" id="n-potencia"></p>
+      <div class="grafica-calc" id="graf-rpe"></div>
+      <div class="desliza"><table class="tabla-series" id="tabla-series"></table></div>
+      <p class="leyenda" id="ley-series"></p>
+    </section>
+
     <!-- Explicación -->
     <section class="tarjeta texto-calc">
       <div class="titulo-tarjeta"><span data-icono="info"></span><h2>Cómo funciona</h2></div>
@@ -129,7 +155,7 @@
       <h3>Cómo hacer los tests</h3>
       <ul>
         <li>Esfuerzos de verdad máximos y bien repartidos, en condiciones parecidas (terreno, temperatura, descanso previo) y en pocas semanas.</li>
-        <li>Duraciones distintas entre 4 minutos y 10 horas. Mejor si el más largo dura al menos el doble que el más corto: por ejemplo 5′, 12′ y 30′ o, corriendo, 3 km, 10 km y media maratón.</li>
+        <li>Duraciones distintas: en ciclismo, entre 1 minuto y 2 horas; corriendo, entre 4 minutos y 10 horas. Mejor si el más largo dura al menos el doble que el más corto: por ejemplo 5′, 12′ y 30′ o, corriendo, 3 km, 10 km y media maratón.</li>
         <li>Con 3 o 4 esfuerzos la calculadora comprueba si tus datos encajan entre sí; con 2 no puede.</li>
       </ul>
       <h3>Por qué no basta la potencia crítica</h3>
@@ -144,7 +170,7 @@
     </footer>
   </main>
 
-  <script src="js/iconos.js?v=52"></script>
-  <script src="js/calculadora.js?v=52"></script>
+  <script src="js/iconos.js?v=53"></script>
+  <script src="js/calculadora.js?v=53"></script>
 </body>
 </html>
